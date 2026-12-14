@@ -1,14 +1,15 @@
 from dataclasses import asdict
 from typing import Literal
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Response, status
 from pydantic import BaseModel, Field
 
 from internal.service.health import HealthService
 
 
 class HealthResponse(BaseModel):
-    status: Literal["pass"]
+    status: Literal["pass", "unavailable"]
+    db: Literal["up", "down"]
     app: str
     version: str
     environment: str
@@ -21,9 +22,13 @@ def create_health_router(service: HealthService) -> APIRouter:
     @router.get(
         "/health",
         response_model=HealthResponse,
+        responses={503: {"model": HealthResponse}},
         summary="Проверка работоспособности сервиса",
     )
-    def health() -> HealthResponse:
-        return HealthResponse(**asdict(service.get_status()))
+    def health(response: Response) -> HealthResponse:
+        health_status = service.get_status()
+        if health_status.db == "down":
+            response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+        return HealthResponse(**asdict(health_status))
 
     return router

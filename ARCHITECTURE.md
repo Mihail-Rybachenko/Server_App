@@ -4,12 +4,76 @@
 
 ```mermaid
 flowchart LR
-    Client[HTTP-клиент] --> Controller[FastAPI] --> Service[HealthService]
-    Settings[Настройки окружения] --> Service
+    Client[Клиент] -->|HTTP| API[FastAPI]
+    API --> Service[Сервисы]
+    Service --> Repo[Репозитории]
+    Repo -->|psycopg| DB[(PostgreSQL 16)]
+    Migrate[golang-migrate] -->|SQL| DB
 ```
 
-`GET /api/v1/health` сообщает имя, версию, окружение и время работы процесса. Сервис использует монотонный таймер. База данных для этого запроса не требуется.
+## Запуск и данные
 
-[Dockerfile](Dockerfile) устанавливает библиотеки на этапе сборки. Во второй этап копируются окружение Python и код приложения. Процесс работает от непривилегированного пользователя. Docker проверяет доступность HTTP-маршрута внутри контейнера.
+Docker Compose запускает PostgreSQL и ждёт успешной проверки `pg_isready`. Затем `migrate` применяет [SQL-миграции](migrations/). После их успешного завершения стартует `app`. Схема версионируется в `schema_migrations`, данные хранятся в томе `pgdata`.
 
-[Проектная модель данных](docs/diagrams/erd.mmd) описывает будущие связи между пользователями, событиями, площадками, местами и билетами.
+[Пул соединений](internal/repository/database.py) ограничивает число подключений параметром `DB_MAX_CONNS`. Маршрут проверки состояния выполняет `SELECT 1` через пул.
+
+## Модель данных
+
+Площадка содержит места и принимает мероприятия. Каждое мероприятие связано с организатором. Билет фиксирует покупателя, событие, место и цену на момент покупки.
+
+[Исходник ER-диаграммы](docs/diagrams/erd.mmd)
+
+```mermaid
+erDiagram
+    USERS ||--o{ EVENTS : "организует"
+    USERS ||--o{ TICKETS : "покупает"
+    VENUES ||--o{ SEATS : "содержит"
+    VENUES ||--o{ EVENTS : "принимает"
+    EVENTS ||--o{ TICKETS : "продаёт"
+    SEATS ||--o{ TICKETS : "занимается"
+
+    USERS {
+        uuid id PK
+        string email UK
+        string password_hash
+        string full_name
+        string role "user, organizer"
+        timestamp created_at
+    }
+
+    VENUES {
+        uuid id PK
+        string name UK
+        string address
+        timestamp created_at
+    }
+
+    SEATS {
+        uuid id PK
+        uuid venue_id FK
+        string row_label
+        int seat_number
+    }
+
+    EVENTS {
+        uuid id PK
+        uuid venue_id FK
+        uuid organizer_id FK
+        string title
+        string description
+        timestamp starts_at
+        decimal price
+        string status "draft, published, cancelled, finished"
+        timestamp created_at
+    }
+
+    TICKETS {
+        uuid id PK
+        uuid event_id FK
+        uuid seat_id FK
+        uuid user_id FK
+        decimal price_paid
+        string status "reserved, paid, cancelled"
+        timestamp created_at
+    }
+```

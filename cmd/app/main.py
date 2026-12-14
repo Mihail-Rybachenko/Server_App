@@ -1,5 +1,6 @@
 from pathlib import Path
 import sys
+from contextlib import asynccontextmanager
 
 # Позволяет запускать файл напрямую: python cmd/app/main.py.
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -9,22 +10,35 @@ from fastapi import FastAPI
 
 from internal.config.settings import Settings
 from internal.controller.health import create_health_router
+from internal.repository.database import DatabasePool
 from internal.service.health import HealthService
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     """Composition root: load configuration and connect the layers."""
     settings = settings if settings is not None else Settings()
+    database = DatabasePool(settings.database_dsn, settings.db_max_conns)
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI):
+        database.connect()
+        try:
+            yield
+        finally:
+            database.close()
+
     application = FastAPI(
         title=settings.app_name,
         version=settings.app_version,
-        description="Проверка состояния сервера Event Ticketing API.",
+        description="Event Ticketing API с подключением к PostgreSQL.",
+        lifespan=lifespan,
     )
     application.state.settings = settings
     health_service = HealthService(
         app_name=settings.app_name,
         version=settings.app_version,
         environment=settings.app_env,
+        database=database,
     )
     application.include_router(create_health_router(health_service))
     return application

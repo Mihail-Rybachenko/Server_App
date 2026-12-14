@@ -1,21 +1,35 @@
 # Event Ticketing API
 
-HTTP-сервер на FastAPI в Docker-контейнере. Образ включает Python 3.11 и зависимости приложения. Локальная установка Python не требуется.
+Сервер на FastAPI с подключением к PostgreSQL 16. При первом запуске создаются таблицы пользователей, площадок, мест, мероприятий и билетов. Публичный API этой версии проверяет готовность сервера и базы.
 
 [Готовое приложение](https://github.com/Mihail-Rybachenko/Server_App/tree/lab10) · [Архитектура](ARCHITECTURE.md) · [Спецификация API](openapi.yaml)
 
-## Запуск в Docker
+## Запуск
 
-Запустите Docker в режиме Linux-контейнеров. В корне проекта соберите образ и запустите сервер.
-
-```powershell
-docker build -t event-ticketing-api:lab4 .
-docker run --rm -d --name event-ticketing-api -p 127.0.0.1:8080:8000 event-ticketing-api:lab4
-```
-
-Откройте [Swagger UI](http://127.0.0.1:8080/docs) или [проверку состояния](http://127.0.0.1:8080/api/v1/health). Ожидается `200 OK` и `status: pass`. Порт внутри контейнера — `8000`. Для изменения внешнего порта замените `8080` в команде запуска.
+Понадобятся Docker с Compose v2 и PowerShell. Все команды выполняются из корня проекта. При первом запуске создайте файл настроек.
 
 ```powershell
-docker logs event-ticketing-api
-docker stop event-ticketing-api
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
 ```
+
+В `.env` замените `DB_PASSWORD` на случайный пароль из латинских букв и цифр до создания базы. Храните файл только локально.
+
+```powershell
+docker compose up --build -d
+docker compose ps -a
+```
+
+[Swagger UI](http://127.0.0.1:8080/docs) · [Состояние сервиса](http://127.0.0.1:8080/api/v1/health)
+
+Порт приложения задаёт `HTTP_PORT` (по умолчанию `8080`). Для подключения к PostgreSQL с компьютера используйте `127.0.0.1` и `DB_HOST_PORT` (по умолчанию `5433`). Внутри Compose приложение подключается к `db:5432`. При смене ветки используйте отдельный проект Compose и том, если версии схемы различаются.
+
+## Диагностика и остановка
+
+Контейнер `migrate` завершается с кодом `0` после применения миграций. При доступной базе `GET /api/v1/health` отвечает `200`, при потере соединения — `503`.
+
+```powershell
+docker compose logs --tail 30 app
+docker compose down
+```
+
+Обычная остановка сохраняет данные в томе `pgdata`.

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Event Ticketing API
-  description: Проверка состояния сервера Event Ticketing API.
+  description: Event Ticketing API с подключением к PostgreSQL.
   version: 1.0.0
 paths:
   /api/v1/health:
@@ -17,14 +17,28 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HealthResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
 components:
   schemas:
     HealthResponse:
       properties:
         status:
           type: string
-          const: pass
+          enum:
+          - pass
+          - unavailable
           title: Status
+        db:
+          type: string
+          enum:
+          - up
+          - down
+          title: Db
         app:
           type: string
           title: App
@@ -42,6 +56,7 @@ components:
       type: object
       required:
       - status
+      - db
       - app
       - version
       - environment
