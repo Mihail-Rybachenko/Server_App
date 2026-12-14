@@ -237,3 +237,29 @@ def test_rest_acceptance(repositories):
         assert deleted.status_code == 204 and deleted.content == b""
         assert client.get(spare.headers["Location"]).status_code == 404
         print("П1-П9: все проверки пройдены")
+
+
+def test_event_end_time_roundtrip_and_cancel(repositories):
+    users, venues, events = repositories
+    owner = users.create(make_user("period@example.com", role="organizer"))
+    venue = venues.create(Venue(name="Period Hall", address="Street"))
+    starts = datetime.now(UTC) + timedelta(days=1)
+    created = events.create(Event(
+        venue_id=venue.id, organizer_id=owner.id, title="Period",
+        starts_at=starts, ends_at=starts + timedelta(hours=2), price=Decimal("10.00"),
+    ))
+    assert events.get_by_id(created.id).ends_at == created.ends_at
+    assert events.list(10, 0)[0].ends_at == created.ends_at
+    assert events.cancel(created.id, "draft", datetime.now(UTC)).ends_at == created.ends_at
+
+
+def test_database_rejects_invalid_event_period(repositories):
+    users, venues, events = repositories
+    owner = users.create(make_user("bad-period@example.com", role="organizer"))
+    venue = venues.create(Venue(name="Bad Period Hall", address="Street"))
+    starts = datetime.now(UTC) + timedelta(days=1)
+    with pytest.raises(InvalidInputError):
+        events.create(Event(
+            venue_id=venue.id, organizer_id=owner.id, title="Bad Period",
+            starts_at=starts, ends_at=starts, price=Decimal("10.00"),
+        ))

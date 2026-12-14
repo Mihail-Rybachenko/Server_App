@@ -20,6 +20,7 @@ def _event_from_row(row: tuple) -> Event:
         price=row[6],
         status=row[7],
         created_at=row[8],
+        ends_at=row[9],
     )
 
 
@@ -29,7 +30,7 @@ class PostgresEventRepository:
             UPDATE events SET status = 'cancelled'
             WHERE id = %s::uuid AND status = %s AND starts_at > %s
             RETURNING id, venue_id, organizer_id, title, description,
-                      starts_at, price, status, created_at
+                      starts_at, price, status, created_at, ends_at
         """
         try:
             with self._database.connection() as connection:
@@ -49,11 +50,11 @@ class PostgresEventRepository:
     def create(self, event: Event) -> Event:
         query = """
             INSERT INTO events (
-                venue_id, organizer_id, title, description, starts_at, price, status
+                venue_id, organizer_id, title, description, starts_at, price, status, ends_at
             )
-            VALUES (%s, %s, %s, %s, %s, %s, %s)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
             RETURNING id, venue_id, organizer_id, title, description,
-                      starts_at, price, status, created_at
+                      starts_at, price, status, created_at, ends_at
         """
         parameters = (
             event.venue_id,
@@ -63,6 +64,7 @@ class PostgresEventRepository:
             event.starts_at,
             event.price,
             event.status,
+            event.ends_at,
         )
         try:
             with self._database.connection() as connection:
@@ -78,7 +80,7 @@ class PostgresEventRepository:
     def get_by_id(self, event_id: UUID | str) -> Event:
         query = """
             SELECT id, venue_id, organizer_id, title, description,
-                   starts_at, price, status, created_at
+                   starts_at, price, status, created_at, ends_at
             FROM events
             WHERE id = %s::uuid
         """
@@ -97,7 +99,7 @@ class PostgresEventRepository:
         limit, offset = normalize_pagination(limit, offset)
         query = """
             SELECT id, venue_id, organizer_id, title, description,
-                   starts_at, price, status, created_at
+                   starts_at, price, status, created_at, ends_at
             FROM events
             ORDER BY created_at DESC, id DESC
             LIMIT %s OFFSET %s

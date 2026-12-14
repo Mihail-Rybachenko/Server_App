@@ -15,7 +15,8 @@ class EventService:
         self._clock = clock
 
     def create(self, venue_id: UUID, organizer_id: UUID, title: str,
-               starts_at: datetime, price: Decimal, description: str | None = None) -> Event:
+               starts_at: datetime, price: Decimal, description: str | None = None,
+               ends_at: datetime | None = None) -> Event:
         title = title.strip()
         if not title or len(title) > 200:
             raise InvalidInputError("Название обязательно и не длиннее 200 символов")
@@ -23,6 +24,9 @@ class EventService:
             raise InvalidInputError("Укажите дату с часовым поясом")
         if starts_at <= self._clock():
             raise InvalidInputError("Мероприятие должно начинаться в будущем")
+        if ends_at is not None:
+            if ends_at.tzinfo is None or ends_at.utcoffset() is None or ends_at <= starts_at:
+                raise InvalidInputError("Окончание с часовым поясом должно быть позже начала")
         if not price.is_finite() or price < 0 or price >= Decimal("100000000"):
             raise InvalidInputError("Цена должна быть от 0 до 99999999.99")
         if price != price.quantize(Decimal("0.01")):
@@ -33,7 +37,7 @@ class EventService:
             raise ConflictError("Создатель мероприятия должен иметь роль organizer")
         return self._events.create(Event(
             venue_id=venue_id, organizer_id=organizer_id, title=title,
-            starts_at=starts_at, price=price, description=description, status="draft",
+            starts_at=starts_at, ends_at=ends_at, price=price, description=description, status="draft",
         ))
 
     def get(self, event_id: UUID) -> Event:

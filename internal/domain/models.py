@@ -48,3 +48,4 @@ class Event:
     status: EventStatus = "draft"
     id: UUID | None = None
     created_at: datetime | None = None
+    ends_at: datetime | None = None

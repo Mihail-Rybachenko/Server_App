@@ -125,7 +125,8 @@ def test_http_error_mapping_and_dto(context):
         result = client.post("/api/v1/venues", json={"name": "Hall", "address": "Street"})
         assert result.status_code == 500
         assert "secret-database-password" not in result.text
-        assert set(result.json()) == {"code", "message", "timestamp"}
+        assert set(result.json()) == {"error"}
+        assert result.json()["error"]["requestId"] == result.headers["X-Request-ID"]
 
 
 def test_http_response_does_not_expose_extra_fields(context):

@@ -1,15 +1,24 @@
 from datetime import datetime
 from decimal import Decimal
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, field_serializer
+from pydantic import (
+    AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints,
+    ValidationInfo, field_serializer, field_validator,
+)
+from pydantic_core import PydanticCustomError
+
+
+VenueName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=150)]
+Address = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)]
+EventTitle = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 
 
 class VenueRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    name: str
-    address: str
+    name: VenueName
+    address: Address
 
 
 class VenueResponse(BaseModel):
@@ -24,10 +33,36 @@ class CreateEventRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     venue_id: UUID
     organizer_id: UUID
-    title: str
-    starts_at: datetime
-    price: Decimal
+    title: EventTitle
+    starts_at: AwareDatetime
+    ends_at: AwareDatetime | None = None
+    price: Decimal = Field(
+        ge=0, lt=100000000, max_digits=10, decimal_places=2, allow_inf_nan=False,
+        json_schema_extra={"minimum": 0, "exclusiveMaximum": 100000000, "multipleOf": 0.01},
+    )
     description: str | None = None
+
+    @field_validator("price", mode="before", json_schema_input_type=float)
+    @classmethod
+    def numeric_price(cls, value):
+        if isinstance(value, bool) or not isinstance(value, (int, float, Decimal)):
+            raise PydanticCustomError("body_type_error", "must be a JSON number")
+        return value
+
+    @field_validator("starts_at", "ends_at", mode="before")
+    @classmethod
+    def datetime_text(cls, value):
+        if value is not None and not isinstance(value, (str, datetime)):
+            raise PydanticCustomError("body_type_error", "must be an ISO 8601 date-time string")
+        return value
+
+    @field_validator("ends_at")
+    @classmethod
+    def valid_period(cls, value: datetime | None, info: ValidationInfo):
+        start = info.data.get("starts_at")
+        if value is not None and start is not None and value <= start:
+            raise PydanticCustomError("invalid_period", "must be later than starts_at")
+        return value
 
 
 class EventResponse(BaseModel):
@@ -38,6 +73,7 @@ class EventResponse(BaseModel):
     title: str
     description: str | None
     starts_at: datetime
+    ends_at: datetime | None = None
     price: Decimal
     status: Literal["draft", "published", "cancelled", "finished"]
     created_at: datetime
@@ -48,7 +84,18 @@ class EventResponse(BaseModel):
         return float(value)
 
 
-class ErrorResponse(BaseModel):
+class FieldIssue(BaseModel):
+    field: str
+    issue: str
+
+
+class ErrorBody(BaseModel):
     code: str
     message: str
+    details: list[FieldIssue] = Field(default_factory=list)
+    requestId: UUID
     timestamp: datetime
+
+
+class ErrorResponse(BaseModel):
+    error: ErrorBody

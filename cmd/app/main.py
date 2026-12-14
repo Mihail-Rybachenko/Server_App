@@ -13,6 +13,7 @@ from internal.config.settings import Settings
 from internal.controller.health import create_health_router
 from internal.controller.api import create_api_router
 from internal.controller.errors import install_error_handlers
+from internal.controller.middleware import configure_request_logging
 from internal.repository.database import DatabasePool
 from internal.repository.interfaces import RepositoryRegistry
 from internal.repository.postgres.event_repository import PostgresEventRepository
@@ -35,6 +36,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
+        configure_request_logging()
         database.connect()
         try:
             yield
@@ -71,4 +73,5 @@ app = create_app()
 
 if __name__ == "__main__":
     server_settings = app.state.settings
-    uvicorn.run(app, host=server_settings.http_host, port=server_settings.http_port)
+    uvicorn.run(app, host=server_settings.http_host, port=server_settings.http_port,
+                access_log=False)

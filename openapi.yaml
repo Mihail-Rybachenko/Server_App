@@ -27,36 +27,59 @@ paths:
             Location:
               schema:
                 type: string
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
         '400':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: Bad Request
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: Not Found
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
         '409':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: Conflict
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
         '500':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: Internal Server Error
-        '422':
-          description: Validation Error
-          content:
-            application/json:
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                type: string
+                format: uuid
     get:
       tags:
       - Venues
@@ -68,6 +91,8 @@ paths:
         required: false
         schema:
           type: integer
+          maximum: 100
+          minimum: 1
           default: 20
           title: Limit
       - name: offset
@@ -75,6 +100,7 @@ paths:
         required: false
         schema:
           type: integer
+          minimum: 0
           default: 0
           title: Offset
       responses:
@@ -87,36 +113,60 @@ paths:
                 items:
                   $ref: '#/components/schemas/VenueResponse'
                 title: Response List Venues Api V1 Venues Get
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
         '400':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: Bad Request
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: Not Found
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
         '409':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: Conflict
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
         '500':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: Internal Server Error
-        '422':
-          description: Validation Error
-          content:
-            application/json:
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                type: string
+                format: uuid
   /api/v1/venues/{venue_id}:
     get:
       tags:
@@ -138,36 +188,60 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/VenueResponse'
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
         '400':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: Bad Request
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: Not Found
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
         '409':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: Conflict
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
         '500':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: Internal Server Error
-        '422':
-          description: Validation Error
-          content:
-            application/json:
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                type: string
+                format: uuid
     put:
       tags:
       - Venues
@@ -194,36 +268,60 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/VenueResponse'
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
         '400':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: Bad Request
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: Not Found
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
         '409':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: Conflict
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
         '500':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: Internal Server Error
-        '422':
-          description: Validation Error
-          content:
-            application/json:
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                type: string
+                format: uuid
     delete:
       tags:
       - Venues
@@ -240,36 +338,60 @@ paths:
       responses:
         '204':
           description: Successful Response
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
         '400':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: Bad Request
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: Not Found
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
         '409':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: Conflict
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
         '500':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: Internal Server Error
-        '422':
-          description: Validation Error
-          content:
-            application/json:
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                type: string
+                format: uuid
   /api/v1/events:
     post:
       tags:
@@ -289,6 +411,11 @@ paths:
             Location:
               schema:
                 type: string
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
           content:
             application/json:
               schema:
@@ -299,30 +426,48 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
         '404':
           description: Not Found
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
         '409':
           description: Conflict
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
         '500':
           description: Internal Server Error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                type: string
+                format: uuid
   /api/v1/events/{event_id}:
     get:
       tags:
@@ -344,36 +489,60 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/EventResponse'
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
         '400':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: Bad Request
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: Not Found
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
         '409':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: Conflict
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
         '500':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: Internal Server Error
-        '422':
-          description: Validation Error
-          content:
-            application/json:
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                type: string
+                format: uuid
   /api/v1/events/{event_id}/cancel:
     post:
       tags:
@@ -395,36 +564,60 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/EventResponse'
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
         '400':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: Bad Request
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: Not Found
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
         '409':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: Conflict
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
         '500':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: Internal Server Error
-        '422':
-          description: Validation Error
-          content:
-            application/json:
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                type: string
+                format: uuid
   /api/v1/health:
     get:
       tags:
@@ -438,12 +631,24 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HealthResponse'
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
         '503':
           description: Service Unavailable
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HealthResponse'
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
 components:
   schemas:
     CreateEventRequest:
@@ -458,15 +663,24 @@ components:
           title: Organizer Id
         title:
           type: string
+          maxLength: 200
+          minLength: 1
           title: Title
         starts_at:
           type: string
           format: date-time
           title: Starts At
-        price:
+        ends_at:
           anyOf:
-          - type: number
           - type: string
+            format: date-time
+          - type: 'null'
+          title: Ends At
+        price:
+          type: number
+          multipleOf: 0.01
+          exclusiveMaximum: 100000000.0
+          minimum: 0.0
           title: Price
         description:
           anyOf:
@@ -482,7 +696,7 @@ components:
       - starts_at
       - price
       title: CreateEventRequest
-    ErrorResponse:
+    ErrorBody:
       properties:
         code:
           type: string
@@ -490,6 +704,15 @@ components:
         message:
           type: string
           title: Message
+        details:
+          items:
+            $ref: '#/components/schemas/FieldIssue'
+          type: array
+          title: Details
+        requestId:
+          type: string
+          format: uuid
+          title: Requestid
         timestamp:
           type: string
           format: date-time
@@ -498,7 +721,16 @@ components:
       required:
       - code
       - message
+      - requestId
       - timestamp
+      title: ErrorBody
+    ErrorResponse:
+      properties:
+        error:
+          $ref: '#/components/schemas/ErrorBody'
+      type: object
+      required:
+      - error
       title: ErrorResponse
     EventResponse:
       properties:
@@ -526,6 +758,12 @@ components:
           type: string
           format: date-time
           title: Starts At
+        ends_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Ends At
         price:
           type: number
           title: Price
@@ -553,6 +791,19 @@ components:
       - status
       - created_at
       title: EventResponse
+    FieldIssue:
+      properties:
+        field:
+          type: string
+          title: Field
+        issue:
+          type: string
+          title: Issue
+      type: object
+      required:
+      - field
+      - issue
+      title: FieldIssue
     HTTPValidationError:
       properties:
         detail:
@@ -629,9 +880,13 @@ components:
       properties:
         name:
           type: string
+          maxLength: 150
+          minLength: 1
           title: Name
         address:
           type: string
+          maxLength: 255
+          minLength: 1
           title: Address
       additionalProperties: false
       type: object

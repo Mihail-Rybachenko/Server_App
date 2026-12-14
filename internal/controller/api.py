@@ -1,6 +1,7 @@
 from uuid import UUID
+from typing import Annotated
 
-from fastapi import APIRouter, Response
+from fastapi import APIRouter, Query, Response
 
 from internal.controller.dto import (
     CreateEventRequest, ErrorResponse, EventResponse, VenueRequest, VenueResponse,
@@ -22,7 +23,8 @@ def create_api_router(venues: VenueService, events: EventService) -> APIRouter:
         return VenueResponse.model_validate(venue)
 
     @router.get("/venues", response_model=list[VenueResponse], tags=["Venues"])
-    def list_venues(limit: int = 20, offset: int = 0):
+    def list_venues(limit: Annotated[int, Query(ge=1, le=100)] = 20,
+                    offset: Annotated[int, Query(ge=0)] = 0):
         return [VenueResponse.model_validate(item) for item in venues.list(limit, offset)]
 
     @router.get("/venues/{venue_id}", response_model=VenueResponse, tags=["Venues"])

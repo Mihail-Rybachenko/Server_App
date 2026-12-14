@@ -1,6 +1,6 @@
 # Event Ticketing API
 
-REST API для управления площадками и мероприятиями. Можно создать и изменить площадку, назначить мероприятие и отменить его до начала.
+REST API площадок и мероприятий с проверкой полей, единым форматом ошибок и идентификаторами запросов.
 
 [Готовое приложение](https://github.com/Mihail-Rybachenko/Server_App/tree/lab10) · [Архитектура](ARCHITECTURE.md) · [Спецификация API](openapi.yaml)
 
@@ -42,6 +42,8 @@ docker compose exec db psql -U event_app -d event_ticketing -c "INSERT INTO user
 ## Диагностика и остановка
 
 Контейнер `migrate` завершается с кодом `0` после применения миграций. При доступной базе `GET /api/v1/health` отвечает `200`, при потере соединения — `503`.
+
+Для поиска ошибки в журнале используйте идентификатор из заголовка `X-Request-ID`. Он совпадает с `requestId` в теле ошибки.
 
 ```powershell
 docker compose logs --tail 30 app
