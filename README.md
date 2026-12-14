@@ -6,7 +6,7 @@
 
 **[Код приложения](https://github.com/Mihail-Rybachenko/Server_App/tree/lab10)** · [Быстрый запуск](#быстрый-запуск) · [Архитектура](#архитектура) · [База данных](#база-данных) · [OpenAPI](https://github.com/Mihail-Rybachenko/Server_App/blob/lab10/openapi.yaml)
 
-> **Где находится приложение?** Ветка `main` содержит обзор и исходный проект системы. Ниже описана работающая версия из [`lab10`](https://github.com/Mihail-Rybachenko/Server_App/tree/lab10). Покупка учебная — банковский платёж не проводится, деньги не списываются.
+> **Где находится приложение?** Ветка `main` содержит обзор и исходный проект системы. Ниже описана работающая версия из [`lab10`](https://github.com/Mihail-Rybachenko/Server_App/tree/lab10).
 
 ## Возможности
 
