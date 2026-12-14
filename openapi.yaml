@@ -4,12 +4,160 @@ info:
   description: Event Ticketing API с подключением к PostgreSQL.
   version: 1.0.0
 paths:
+  /api/v1/auth/register:
+    post:
+      tags:
+      - Auth
+      summary: Register
+      operationId: register_api_v1_auth_register_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+  /api/v1/auth/login:
+    post:
+      tags:
+      - Auth
+      summary: Login
+      operationId: login_api_v1_auth_login_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
   /api/v1/venues:
     post:
       tags:
       - Venues
       summary: Create Venue
       operationId: create_venue_api_v1_venues_post
+      security:
+      - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -38,6 +186,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: Bad Request
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Forbidden
           headers:
             X-Request-ID:
               description: Уникальный идентификатор запроса
@@ -85,6 +257,8 @@ paths:
       - Venues
       summary: List Venues
       operationId: list_venues_api_v1_venues_get
+      security:
+      - bearerAuth: []
       parameters:
       - name: limit
         in: query
@@ -125,6 +299,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: Bad Request
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Forbidden
           headers:
             X-Request-ID:
               description: Уникальный идентификатор запроса
@@ -173,6 +371,8 @@ paths:
       - Venues
       summary: Get Venue
       operationId: get_venue_api_v1_venues__venue_id__get
+      security:
+      - bearerAuth: []
       parameters:
       - name: venue_id
         in: path
@@ -200,6 +400,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: Bad Request
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Forbidden
           headers:
             X-Request-ID:
               description: Уникальный идентификатор запроса
@@ -247,6 +471,8 @@ paths:
       - Venues
       summary: Update Venue
       operationId: update_venue_api_v1_venues__venue_id__put
+      security:
+      - bearerAuth: []
       parameters:
       - name: venue_id
         in: path
@@ -280,6 +506,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: Bad Request
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Forbidden
           headers:
             X-Request-ID:
               description: Уникальный идентификатор запроса
@@ -327,6 +577,8 @@ paths:
       - Venues
       summary: Delete Venue
       operationId: delete_venue_api_v1_venues__venue_id__delete
+      security:
+      - bearerAuth: []
       parameters:
       - name: venue_id
         in: path
@@ -350,6 +602,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: Bad Request
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Forbidden
           headers:
             X-Request-ID:
               description: Уникальный идентификатор запроса
@@ -432,6 +708,30 @@ paths:
               schema:
                 type: string
                 format: uuid
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
         '404':
           description: Not Found
           content:
@@ -468,12 +768,16 @@ paths:
               schema:
                 type: string
                 format: uuid
+      security:
+      - bearerAuth: []
   /api/v1/events/{event_id}:
     get:
       tags:
       - Events
       summary: Get Event
       operationId: get_event_api_v1_events__event_id__get
+      security:
+      - bearerAuth: []
       parameters:
       - name: event_id
         in: path
@@ -501,6 +805,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: Bad Request
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Forbidden
           headers:
             X-Request-ID:
               description: Уникальный идентификатор запроса
@@ -549,6 +877,8 @@ paths:
       - Events
       summary: Cancel Event
       operationId: cancel_event_api_v1_events__event_id__cancel_post
+      security:
+      - bearerAuth: []
       parameters:
       - name: event_id
         in: path
@@ -576,6 +906,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: Bad Request
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Forbidden
           headers:
             X-Request-ID:
               description: Уникальный идентификатор запроса
@@ -651,16 +1005,30 @@ paths:
                 format: uuid
 components:
   schemas:
+    AuthResponse:
+      properties:
+        access_token:
+          type: string
+          title: Access Token
+        token_type:
+          type: string
+          const: bearer
+          title: Token Type
+          default: bearer
+        expires_in:
+          type: integer
+          title: Expires In
+      type: object
+      required:
+      - access_token
+      - expires_in
+      title: AuthResponse
     CreateEventRequest:
       properties:
         venue_id:
           type: string
           format: uuid
           title: Venue Id
-        organizer_id:
-          type: string
-          format: uuid
-          title: Organizer Id
         title:
           type: string
           maxLength: 200
@@ -691,7 +1059,6 @@ components:
       type: object
       required:
       - venue_id
-      - organizer_id
       - title
       - starts_at
       - price
@@ -850,6 +1217,83 @@ components:
       - environment
       - uptime
       title: HealthResponse
+    LoginRequest:
+      properties:
+        email:
+          type: string
+          maxLength: 255
+          format: email
+          title: Email
+        password:
+          type: string
+          maxLength: 128
+          minLength: 1
+          format: password
+          title: Password
+          writeOnly: true
+      additionalProperties: false
+      type: object
+      required:
+      - email
+      - password
+      title: LoginRequest
+    RegisterRequest:
+      properties:
+        email:
+          type: string
+          maxLength: 255
+          format: email
+          title: Email
+        password:
+          type: string
+          maxLength: 128
+          minLength: 8
+          format: password
+          title: Password
+          writeOnly: true
+        full_name:
+          type: string
+          maxLength: 100
+          minLength: 1
+          title: Full Name
+      additionalProperties: false
+      type: object
+      required:
+      - email
+      - password
+      - full_name
+      title: RegisterRequest
+    UserResponse:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        email:
+          type: string
+          title: Email
+        full_name:
+          type: string
+          title: Full Name
+        role:
+          type: string
+          enum:
+          - user
+          - organizer
+          - admin
+          title: Role
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - email
+      - full_name
+      - role
+      - created_at
+      title: UserResponse
     ValidationError:
       properties:
         loc:
@@ -917,3 +1361,8 @@ components:
       - address
       - created_at
       title: VenueResponse
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

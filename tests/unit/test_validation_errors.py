@@ -10,10 +10,11 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from internal.controller.api import create_api_router
+from internal.controller.auth import get_current_actor
 from internal.controller.errors import install_error_handlers
 from internal.controller.middleware import RequestLogFormatter
 from internal.domain.errors import AlreadyExistsError, ConflictError, InvalidInputError, NotFoundError
-from internal.domain.models import Event, Venue
+from internal.domain.models import Actor, Event, Venue
 from internal.service.events import EventService
 from internal.service.venues import VenueService
 
@@ -25,18 +26,20 @@ def api():
     venues.create.return_value = Venue(
         name="Hall", address="Street", id=uuid4(), created_at=datetime.now(UTC),
     )
-    events.create.side_effect = lambda **data: Event(
-        **data, id=uuid4(), created_at=datetime.now(UTC),
-    )
+    def create_event(**data):
+        actor = data.pop("actor")
+        return Event(**data, organizer_id=actor.user_id, id=uuid4(), created_at=datetime.now(UTC))
+    events.create.side_effect = create_event
     app = FastAPI()
     install_error_handlers(app)
+    app.dependency_overrides[get_current_actor] = lambda: Actor(uuid4(), "admin")
     app.include_router(create_api_router(venues, events))
     with TestClient(app, raise_server_exceptions=False) as client:
         yield client, venues, events
 
 
 def event_body():
-    return dict(venue_id=str(uuid4()), organizer_id=str(uuid4()), title="Концерт",
+    return dict(venue_id=str(uuid4()), title="Концерт",
                 starts_at="2030-12-20T19:00:00Z", price=1500)
 
 

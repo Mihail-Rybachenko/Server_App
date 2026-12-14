@@ -10,15 +10,22 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from internal.controller.api import create_api_router
+from internal.controller.auth import get_current_actor
 from internal.controller.errors import install_error_handlers
 from internal.domain.errors import ConflictError, InvalidInputError, NotFoundError
-from internal.domain.models import Event, User, Venue
+from internal.domain.models import Actor, Event, User, Venue
 from internal.repository.interfaces import EventRepository, UserRepository, VenueRepository
 from internal.service.events import EventService
 from internal.service.venues import VenueService
 
 
 NOW = datetime(2030, 1, 1, tzinfo=UTC)
+
+
+def service_data(data):
+    return {key: value for key, value in data.items() if key != "organizer_id"} | {
+        "actor": Actor(data["organizer_id"], "user"),
+    }
 
 
 @pytest.fixture
@@ -39,7 +46,7 @@ def context():
 def test_create_success(context):
     service, events, venues, users, data = context
     events.create.side_effect = lambda event: replace(event, id=uuid4(), created_at=NOW)
-    result = service.create(**data)
+    result = service.create(**service_data(data))
     assert result.status == "draft" and result.id
     venues.get_by_id.assert_called_once_with(data["venue_id"])
     users.get_by_id.assert_called_once_with(data["organizer_id"])
@@ -55,7 +62,7 @@ def test_create_success(context):
 def test_invalid_input_never_reaches_repository(context, changes):
     service, events, venues, users, data = context
     with pytest.raises(InvalidInputError):
-        service.create(**(data | changes))
+        service.create(**service_data(data | changes))
     events.create.assert_not_called()
     venues.get_by_id.assert_not_called()
     users.get_by_id.assert_not_called()
@@ -65,16 +72,17 @@ def test_missing_venue(context):
     service, events, venues, _, data = context
     venues.get_by_id.side_effect = NotFoundError("venue not found")
     with pytest.raises(NotFoundError):
-        service.create(**data)
+        service.create(**service_data(data))
     events.create.assert_not_called()
 
 
-def test_non_organizer_conflict(context):
+def test_authenticated_user_owns_new_draft(context):
     service, events, _, users, data = context
     users.get_by_id.return_value.role = "user"
-    with pytest.raises(ConflictError):
-        service.create(**data)
-    events.create.assert_not_called()
+    events.create.side_effect = lambda event: event
+    result = service.create(**service_data(data))
+    assert result.organizer_id == data["organizer_id"]
+    assert result.status == "draft"
 
 
 @pytest.mark.parametrize("status,starts_at", [
@@ -86,7 +94,7 @@ def test_cancel_rejects_invalid_state(context, status, starts_at):
     event = Event(**(data | {"status": status, "starts_at": starts_at}), id=uuid4())
     events.get_by_id.return_value = event
     with pytest.raises(ConflictError):
-        service.cancel(event.id)
+        service.cancel(event.id, actor=Actor(event.organizer_id, "user"))
     events.cancel.assert_not_called()
 
 
@@ -95,7 +103,7 @@ def test_cancel_success(context):
     event = Event(**data, id=uuid4())
     events.get_by_id.return_value = event
     events.cancel.return_value = replace(event, status="cancelled")
-    assert service.cancel(event.id).status == "cancelled"
+    assert service.cancel(event.id, actor=Actor(event.organizer_id, "user")).status == "cancelled"
     events.cancel.assert_called_once_with(event.id, "draft", NOW)
 
 
@@ -115,6 +123,7 @@ def test_http_error_mapping_and_dto(context):
     service, _, venues, _, _ = context
     app = FastAPI()
     install_error_handlers(app)
+    app.dependency_overrides[get_current_actor] = lambda: Actor(uuid4(), "admin")
     app.include_router(create_api_router(VenueService(venues), service))
     with TestClient(app, raise_server_exceptions=False) as client:
         assert client.get("/api/v1/venues/not-a-uuid").status_code == 400
@@ -134,6 +143,7 @@ def test_http_response_does_not_expose_extra_fields(context):
     venues.create.return_value = SimpleNamespace(id=uuid4(), name="Hall", address="Street",
                                                 created_at=NOW, password_hash="secret")
     app = FastAPI()
+    app.dependency_overrides[get_current_actor] = lambda: Actor(uuid4(), "admin")
     app.include_router(create_api_router(VenueService(venues), service))
     with TestClient(app) as client:
         result = client.post("/api/v1/venues", json={"name": "Hall", "address": "Street"})

@@ -4,7 +4,7 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import (
-    AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints,
+    AwareDatetime, BaseModel, ConfigDict, EmailStr, Field, SecretStr, StringConstraints,
     ValidationInfo, field_serializer, field_validator,
 )
 from pydantic_core import PydanticCustomError
@@ -32,7 +32,6 @@ class VenueResponse(BaseModel):
 class CreateEventRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     venue_id: UUID
-    organizer_id: UUID
     title: EventTitle
     starts_at: AwareDatetime
     ends_at: AwareDatetime | None = None
@@ -99,3 +98,38 @@ class ErrorBody(BaseModel):
 
 class ErrorResponse(BaseModel):
     error: ErrorBody
+
+
+class RegisterRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    email: EmailStr = Field(max_length=255)
+    password: SecretStr = Field(min_length=8, max_length=128)
+    full_name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+
+    @field_validator("password")
+    @classmethod
+    def not_blank(cls, value: SecretStr):
+        if not value.get_secret_value().strip():
+            raise PydanticCustomError("blank_password", "password must not be blank")
+        return value
+
+
+class LoginRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    email: EmailStr = Field(max_length=255)
+    password: SecretStr = Field(min_length=1, max_length=128)
+
+
+class UserResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: UUID
+    email: str
+    full_name: str
+    role: Literal["user", "organizer", "admin"]
+    created_at: datetime
+
+
+class AuthResponse(BaseModel):
+    access_token: str
+    token_type: Literal["bearer"] = "bearer"
+    expires_in: int

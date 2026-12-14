@@ -20,3 +20,11 @@ class InvalidInputError(DomainError):
 
 class RepositoryError(DomainError):
     """Unexpected data access failure."""
+
+
+class UnauthorizedError(DomainError):
+    """Authentication failed or credentials are missing."""
+
+
+class ForbiddenError(DomainError):
+    """An authenticated actor lacks permission."""

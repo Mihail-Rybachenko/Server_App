@@ -9,6 +9,7 @@ from starlette.exceptions import HTTPException
 
 from internal.domain.errors import (
     AlreadyExistsError, ConflictError, DomainError, InvalidInputError, NotFoundError,
+    UnauthorizedError, ForbiddenError,
 )
 
 
@@ -18,7 +19,10 @@ logger = logging.getLogger(__name__)
 def error_response(request: Request, status: int, code: str, message: str, details=None):
     request_id = request.state.request_id
     logger.warning("HTTP %s %s", status, code)
-    return JSONResponse(status_code=status, headers={"X-Request-ID": request_id}, content={
+    headers = {"X-Request-ID": request_id}
+    if status == 401:
+        headers["WWW-Authenticate"] = "Bearer"
+    return JSONResponse(status_code=status, headers=headers, content={
         "error": {
             "code": code, "message": message, "details": details or [],
             "requestId": request_id, "timestamp": datetime.now(UTC).isoformat(),
@@ -56,6 +60,8 @@ def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(DomainError)
     async def domain_error(request: Request, error: DomainError):
         mappings = (
+            (UnauthorizedError, 401, "UNAUTHORIZED"),
+            (ForbiddenError, 403, "FORBIDDEN"),
             (InvalidInputError, 400, "INVALID_INPUT"),
             (NotFoundError, 404, "NOT_FOUND"),
             (AlreadyExistsError, 409, "CONFLICT"),

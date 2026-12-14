@@ -3,8 +3,8 @@ from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
 
-from internal.domain.errors import ConflictError, InvalidInputError
-from internal.domain.models import Event
+from internal.domain.errors import ConflictError, ForbiddenError, InvalidInputError
+from internal.domain.models import Actor, Event
 from internal.repository.interfaces import EventRepository, UserRepository, VenueRepository
 
 
@@ -14,9 +14,9 @@ class EventService:
         self._events, self._venues, self._users = events, venues, users
         self._clock = clock
 
-    def create(self, venue_id: UUID, organizer_id: UUID, title: str,
+    def create(self, venue_id: UUID, title: str,
                starts_at: datetime, price: Decimal, description: str | None = None,
-               ends_at: datetime | None = None) -> Event:
+               ends_at: datetime | None = None, *, actor: Actor) -> Event:
         title = title.strip()
         if not title or len(title) > 200:
             raise InvalidInputError("Название обязательно и не длиннее 200 символов")
@@ -32,19 +32,20 @@ class EventService:
         if price != price.quantize(Decimal("0.01")):
             raise InvalidInputError("Цена должна содержать не более двух знаков после запятой")
         self._venues.get_by_id(venue_id)
-        organizer = self._users.get_by_id(organizer_id)
-        if organizer.role != "organizer":
-            raise ConflictError("Создатель мероприятия должен иметь роль organizer")
+        self._users.get_by_id(actor.user_id)
         return self._events.create(Event(
-            venue_id=venue_id, organizer_id=organizer_id, title=title,
+            venue_id=venue_id, organizer_id=actor.user_id, title=title,
             starts_at=starts_at, ends_at=ends_at, price=price, description=description, status="draft",
         ))
 
-    def get(self, event_id: UUID) -> Event:
-        return self._events.get_by_id(event_id)
+    def get(self, event_id: UUID, *, actor: Actor) -> Event:
+        event = self._events.get_by_id(event_id)
+        if actor.role != "admin" and event.organizer_id != actor.user_id:
+            raise ForbiddenError("access denied to another user's event")
+        return event
 
-    def cancel(self, event_id: UUID) -> Event:
-        event = self.get(event_id)
+    def cancel(self, event_id: UUID, *, actor: Actor) -> Event:
+        event = self.get(event_id, actor=actor)
         now = self._clock()
         if event.status not in ("draft", "published"):
             raise ConflictError("Можно отменить только draft или published мероприятие")

@@ -5,8 +5,14 @@ from typing import Any, Literal
 from uuid import UUID
 
 
-UserRole = Literal["user", "organizer"]
+UserRole = Literal["user", "organizer", "admin"]
 EventStatus = Literal["draft", "published", "cancelled", "finished"]
+
+
+@dataclass(frozen=True, slots=True)
+class Actor:
+    user_id: UUID
+    role: UserRole
 
 
 @dataclass(slots=True)

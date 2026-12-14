@@ -64,7 +64,7 @@ class PostgresUserRepository:
         query = """
             SELECT id, email, password_hash, full_name, role, created_at
             FROM users
-            WHERE email = %s
+            WHERE lower(email) = lower(%s)
         """
         try:
             with self._database.connection() as connection:

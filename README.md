@@ -1,20 +1,15 @@
 # Event Ticketing API
 
-REST API площадок и мероприятий с проверкой полей, единым форматом ошибок и идентификаторами запросов.
+REST API для управления площадками и мероприятиями. Вход по электронной почте и паролю выдаёт JWT. Права на операции зависят от роли и владельца мероприятия.
 
 [Готовое приложение](https://github.com/Mihail-Rybachenko/Server_App/tree/lab10) · [Архитектура](ARCHITECTURE.md) · [Спецификация API](openapi.yaml)
 
 ## Запуск
 
-Понадобятся Docker с Compose v2 и PowerShell. Все команды выполняются из корня проекта. При первом запуске создайте файл настроек.
+Понадобятся Docker с Compose v2 и PowerShell. Все команды выполняются из корня проекта. Скрипт создаёт `.env` со случайными паролем PostgreSQL и ключом JWT. Существующий файл он сохраняет. Если вы переходите с версии без авторизации, добавьте в `.env` случайный `JWT_SECRET` длиной от 32 символов.
 
 ```powershell
-if (!(Test-Path .env)) { Copy-Item .env.example .env }
-```
-
-В `.env` замените `DB_PASSWORD` на случайный пароль из латинских букв и цифр до создания базы. Храните файл только локально.
-
-```powershell
+.\scripts\init-env.ps1
 docker compose up --build -d
 docker compose ps -a
 ```
@@ -23,21 +18,17 @@ docker compose ps -a
 
 Порт приложения задаёт `HTTP_PORT` (по умолчанию `8080`). Для подключения к PostgreSQL с компьютера используйте `127.0.0.1` и `DB_HOST_PORT` (по умолчанию `5433`). Внутри Compose приложение подключается к `db:5432`. При смене ветки используйте отдельный проект Compose и том, если версии схемы различаются.
 
-## Первый запрос
+## Первый запуск и права доступа
 
-Эта версия предназначена для локального запуска. Авторизации нет. В Swagger создайте площадку через `POST /api/v1/venues`.
+В Swagger зарегистрируйтесь через `POST /api/v1/auth/register`, затем вызовите `POST /api/v1/auth/login`. Вставьте значение `access_token` в **Authorize**. Пользователь может просматривать площадки, создавать и отменять собственные мероприятия. Сервер определяет владельца по JWT.
 
-```json
-{"name": "Камерный зал", "address": "Москва, Примерная улица, 10"}
-```
-
-Полученный `id` передайте как `venue_id` в `POST /api/v1/events`. Для `organizer_id` нужен пользователь с ролью `organizer`. В пустой локальной базе его можно создать командой с параметрами из шаблона.
+Чтобы назначить первого администратора, зарегистрируйте свой аккаунт и замените `admin@example.com` в команде на его адрес. Команда использует `DB_USER` и `DB_NAME` из шаблона.
 
 ```powershell
-docker compose exec db psql -U event_app -d event_ticketing -c "INSERT INTO users (email, password_hash, full_name, role) VALUES ('organizer@example.com', 'disabled', 'Organizer', 'organizer') ON CONFLICT (email) DO NOTHING; SELECT id FROM users WHERE email='organizer@example.com';"
+docker compose exec db psql -U event_app -d event_ticketing -c "UPDATE users SET role='admin' WHERE email='admin@example.com' RETURNING id, role;"
 ```
 
-Передайте также `title`, будущую дату `starts_at` с часовым поясом и неотрицательную цену `price`. Отмена события — `POST /api/v1/events/{event_id}/cancel`.
+После смены роли войдите заново. Только администратор может создавать, редактировать и удалять площадки.
 
 ## Диагностика и остановка
 

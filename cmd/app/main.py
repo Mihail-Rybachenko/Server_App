@@ -14,6 +14,7 @@ from internal.controller.health import create_health_router
 from internal.controller.api import create_api_router
 from internal.controller.errors import install_error_handlers
 from internal.controller.middleware import configure_request_logging
+from internal.controller.auth import create_auth_router
 from internal.repository.database import DatabasePool
 from internal.repository.interfaces import RepositoryRegistry
 from internal.repository.postgres.event_repository import PostgresEventRepository
@@ -22,6 +23,7 @@ from internal.repository.postgres.venue_repository import PostgresVenueRepositor
 from internal.service.health import HealthService
 from internal.service.events import EventService
 from internal.service.venues import VenueService
+from internal.service.auth import AuthService, TokenManager
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -51,6 +53,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     application.state.settings = settings
     application.state.repositories = repositories
+    auth_service = AuthService(
+        repositories.users,
+        TokenManager(settings.jwt_secret.get_secret_value(), settings.jwt_ttl),
+    )
+    application.state.auth_service = auth_service
+    application.include_router(create_auth_router(auth_service))
     venue_service = VenueService(repositories.venues)
     event_service = EventService(
         repositories.events, repositories.venues, repositories.users,

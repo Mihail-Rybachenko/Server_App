@@ -191,6 +191,8 @@ def test_rest_acceptance(repositories):
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
     from internal.controller.api import create_api_router
+    from internal.controller.auth import get_current_actor
+    from internal.domain.models import Actor
     from internal.controller.errors import install_error_handlers
     from internal.service.events import EventService
     from internal.service.venues import VenueService
@@ -199,6 +201,7 @@ def test_rest_acceptance(repositories):
     organizer = users.create(make_user("acceptance@example.com", role="organizer"))
     app = FastAPI()
     install_error_handlers(app)
+    app.dependency_overrides[get_current_actor] = lambda: Actor(organizer.id, "admin")
     app.include_router(create_api_router(
         VenueService(venues), EventService(events, venues, users, lambda: datetime.now(UTC)),
     ))
@@ -214,7 +217,7 @@ def test_rest_acceptance(repositories):
         updated = client.put(venue_url, json={"name": "Новый зал", "address": "Новый адрес"})
         assert updated.status_code == 200 and updated.json()["address"] == "Новый адрес"
         assert client.get(f"/api/v1/venues/{uuid4()}").status_code == 404
-        data = dict(venue_id=created.json()["id"], organizer_id=str(organizer.id),
+        data = dict(venue_id=created.json()["id"],
                     title="Концерт", starts_at=(datetime.now(UTC) + timedelta(days=7)).isoformat(),
                     price=1500)
         event = client.post("/api/v1/events", json=data)
@@ -223,8 +226,7 @@ def test_rest_acceptance(repositories):
         invalid = client.post("/api/v1/events", json=data | {"starts_at": "2000-01-01T10:00:00Z"})
         assert invalid.status_code == 400
         print("П6:", invalid.status_code, invalid.json())
-        buyer = users.create(make_user("buyer@example.com"))
-        conflict = client.post("/api/v1/events", json=data | {"organizer_id": str(buyer.id)})
+        conflict = client.delete(venue_url)
         assert conflict.status_code == 409
         print("П7:", conflict.status_code, conflict.json())
         assert client.delete(venue_url).status_code == 409
@@ -263,3 +265,71 @@ def test_database_rejects_invalid_event_period(repositories):
             venue_id=venue.id, organizer_id=owner.id, title="Bad Period",
             starts_at=starts, ends_at=starts, price=Decimal("10.00"),
         ))
+
+
+def test_authentication_and_ownership_with_postgres(repositories, database):
+    import secrets
+    from argon2 import PasswordHasher
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from internal.controller.api import create_api_router
+    from internal.controller.auth import create_auth_router
+    from internal.controller.errors import install_error_handlers
+    from internal.service.auth import AuthService, TokenManager
+    from internal.service.events import EventService
+    from internal.service.venues import VenueService
+
+    users, venues, events = repositories
+    auth = AuthService(users, TokenManager(secrets.token_urlsafe(48), 3600),
+                       PasswordHasher(time_cost=1, memory_cost=8192, parallelism=1))
+    app = FastAPI()
+    app.state.auth_service = auth
+    install_error_handlers(app)
+    app.include_router(create_auth_router(auth))
+    app.include_router(create_api_router(VenueService(venues), EventService(
+        events, venues, users, lambda: datetime.now(UTC),
+    )))
+    with TestClient(app) as client:
+        accounts = {}
+        for name in ("owner", "other", "admin"):
+            body = dict(email=f"{name}@example.com", password="Integration-pass-123", full_name=name)
+            response = client.post("/api/v1/auth/register", json=body)
+            assert response.status_code == 201 and response.json()["role"] == "user"
+            assert "password" not in response.text
+            accounts[name] = response.json()
+        stored = users.get_by_email("OWNER@example.com")
+        assert stored.password_hash.startswith("$argon2id$")
+        duplicate = client.post("/api/v1/auth/register", json={
+            "email": "OWNER@example.com", "password": "Other-password-123", "full_name": "Duplicate",
+        })
+        assert duplicate.status_code == 409
+        assert duplicate.json()["error"]["code"] == "CONFLICT"
+        with database.connection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("UPDATE users SET role='admin' WHERE id=%s", (accounts["admin"]["id"],))
+        headers = {}
+        for name in accounts:
+            result = client.post("/api/v1/auth/login", json={
+                "email": accounts[name]["email"], "password": "Integration-pass-123",
+            })
+            assert result.status_code == 200
+            headers[name] = {"Authorization": "Bearer " + result.json()["access_token"]}
+        assert client.get("/api/v1/venues").status_code == 401
+        assert client.get("/api/v1/venues", headers={"Authorization": "Bearer invalid.token"}).status_code == 401
+        body = {"name": "Security Hall", "address": "Street"}
+        assert client.post("/api/v1/venues", json=body, headers=headers["owner"]).status_code == 403
+        venue = client.post("/api/v1/venues", json=body, headers=headers["admin"])
+        assert venue.status_code == 201
+        event = client.post("/api/v1/events", headers=headers["owner"], json={
+            "venue_id": venue.json()["id"], "title": "Owned draft",
+            "starts_at": (datetime.now(UTC) + timedelta(days=10)).isoformat(), "price": 100,
+        })
+        assert event.status_code == 201
+        assert event.json()["organizer_id"] == accounts["owner"]["id"]
+        url = event.headers["Location"]
+        assert client.get(url, headers=headers["owner"]).status_code == 200
+        assert client.get(url, headers=headers["other"]).status_code == 403
+        assert client.post(url+"/cancel", headers=headers["other"]).status_code == 403
+        assert client.get(url, headers=headers["admin"]).status_code == 200
+        assert client.post(url+"/cancel", headers=headers["admin"]).status_code == 200
+        assert events.get_by_id(event.json()["id"]).status == "cancelled"

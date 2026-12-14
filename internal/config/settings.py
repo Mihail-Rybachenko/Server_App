@@ -1,7 +1,7 @@
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from psycopg.conninfo import make_conninfo
 
@@ -31,6 +31,16 @@ class Settings(BaseSettings):
     db_password: str = Field(min_length=1)
     db_name: str = Field(min_length=1)
     db_max_conns: int = Field(default=10, ge=1)
+
+    jwt_secret: SecretStr = Field(min_length=32)
+    jwt_ttl: int = Field(default=3600, ge=1, le=86400)
+
+    @field_validator("jwt_secret")
+    @classmethod
+    def real_secret(cls, value: SecretStr):
+        if value.get_secret_value().startswith(("replace_", "change_me")):
+            raise ValueError("Set a generated JWT_SECRET in the environment")
+        return value
 
     @property
     def database_dsn(self) -> str:
