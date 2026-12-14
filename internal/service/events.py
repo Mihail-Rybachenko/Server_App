@@ -1,0 +1,49 @@
+from collections.abc import Callable
+from datetime import datetime
+from decimal import Decimal
+from uuid import UUID
+
+from internal.domain.errors import ConflictError, InvalidInputError
+from internal.domain.models import Event
+from internal.repository.interfaces import EventRepository, UserRepository, VenueRepository
+
+
+class EventService:
+    def __init__(self, events: EventRepository, venues: VenueRepository,
+                 users: UserRepository, clock: Callable[[], datetime]):
+        self._events, self._venues, self._users = events, venues, users
+        self._clock = clock
+
+    def create(self, venue_id: UUID, organizer_id: UUID, title: str,
+               starts_at: datetime, price: Decimal, description: str | None = None) -> Event:
+        title = title.strip()
+        if not title or len(title) > 200:
+            raise InvalidInputError("Название обязательно и не длиннее 200 символов")
+        if starts_at.tzinfo is None or starts_at.utcoffset() is None:
+            raise InvalidInputError("Укажите дату с часовым поясом")
+        if starts_at <= self._clock():
+            raise InvalidInputError("Мероприятие должно начинаться в будущем")
+        if not price.is_finite() or price < 0 or price >= Decimal("100000000"):
+            raise InvalidInputError("Цена должна быть от 0 до 99999999.99")
+        if price != price.quantize(Decimal("0.01")):
+            raise InvalidInputError("Цена должна содержать не более двух знаков после запятой")
+        self._venues.get_by_id(venue_id)
+        organizer = self._users.get_by_id(organizer_id)
+        if organizer.role != "organizer":
+            raise ConflictError("Создатель мероприятия должен иметь роль organizer")
+        return self._events.create(Event(
+            venue_id=venue_id, organizer_id=organizer_id, title=title,
+            starts_at=starts_at, price=price, description=description, status="draft",
+        ))
+
+    def get(self, event_id: UUID) -> Event:
+        return self._events.get_by_id(event_id)
+
+    def cancel(self, event_id: UUID) -> Event:
+        event = self.get(event_id)
+        now = self._clock()
+        if event.status not in ("draft", "published"):
+            raise ConflictError("Можно отменить только draft или published мероприятие")
+        if event.starts_at <= now:
+            raise ConflictError("Начавшееся мероприятие нельзя отменить")
+        return self._events.cancel(event_id, event.status, now)

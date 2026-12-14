@@ -1,6 +1,6 @@
 # Event Ticketing API
 
-Слой доступа к данным сервиса мероприятий. Репозитории работают с пользователями, площадками и событиями в PostgreSQL. Их операции проверяются интеграционными тестами. По HTTP доступна проверка состояния.
+REST API для управления площадками и мероприятиями. Можно создать и изменить площадку, назначить мероприятие и отменить его до начала.
 
 [Готовое приложение](https://github.com/Mihail-Rybachenko/Server_App/tree/lab10) · [Архитектура](ARCHITECTURE.md) · [Спецификация API](openapi.yaml)
 
@@ -22,6 +22,22 @@ docker compose ps -a
 [Swagger UI](http://127.0.0.1:8080/docs) · [Состояние сервиса](http://127.0.0.1:8080/api/v1/health)
 
 Порт приложения задаёт `HTTP_PORT` (по умолчанию `8080`). Для подключения к PostgreSQL с компьютера используйте `127.0.0.1` и `DB_HOST_PORT` (по умолчанию `5433`). Внутри Compose приложение подключается к `db:5432`. При смене ветки используйте отдельный проект Compose и том, если версии схемы различаются.
+
+## Первый запрос
+
+Эта версия предназначена для локального запуска. Авторизации нет. В Swagger создайте площадку через `POST /api/v1/venues`.
+
+```json
+{"name": "Камерный зал", "address": "Москва, Примерная улица, 10"}
+```
+
+Полученный `id` передайте как `venue_id` в `POST /api/v1/events`. Для `organizer_id` нужен пользователь с ролью `organizer`. В пустой локальной базе его можно создать командой с параметрами из шаблона.
+
+```powershell
+docker compose exec db psql -U event_app -d event_ticketing -c "INSERT INTO users (email, password_hash, full_name, role) VALUES ('organizer@example.com', 'disabled', 'Organizer', 'organizer') ON CONFLICT (email) DO NOTHING; SELECT id FROM users WHERE email='organizer@example.com';"
+```
+
+Передайте также `title`, будущую дату `starts_at` с часовым поясом и неотрицательную цену `price`. Отмена события — `POST /api/v1/events/{event_id}/cancel`.
 
 ## Диагностика и остановка
 

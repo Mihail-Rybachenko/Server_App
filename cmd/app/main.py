@@ -1,6 +1,7 @@
 from pathlib import Path
 import sys
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime
 
 # Позволяет запускать файл напрямую: python cmd/app/main.py.
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -10,12 +11,16 @@ from fastapi import FastAPI
 
 from internal.config.settings import Settings
 from internal.controller.health import create_health_router
+from internal.controller.api import create_api_router
+from internal.controller.errors import install_error_handlers
 from internal.repository.database import DatabasePool
 from internal.repository.interfaces import RepositoryRegistry
 from internal.repository.postgres.event_repository import PostgresEventRepository
 from internal.repository.postgres.user_repository import PostgresUserRepository
 from internal.repository.postgres.venue_repository import PostgresVenueRepository
 from internal.service.health import HealthService
+from internal.service.events import EventService
+from internal.service.venues import VenueService
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -44,6 +49,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     application.state.settings = settings
     application.state.repositories = repositories
+    venue_service = VenueService(repositories.venues)
+    event_service = EventService(
+        repositories.events, repositories.venues, repositories.users,
+        clock=lambda: datetime.now(UTC),
+    )
+    install_error_handlers(application)
+    application.include_router(create_api_router(venue_service, event_service))
     health_service = HealthService(
         app_name=settings.app_name,
         version=settings.app_version,

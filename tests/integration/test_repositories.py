@@ -184,3 +184,56 @@ def test_event_check_constraint_returns_invalid_input(repositories):
                 price=Decimal("-1.00"),
             )
         )
+
+
+def test_rest_acceptance(repositories):
+    """All nine acceptance scenarios through HTTP and real PostgreSQL."""
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from internal.controller.api import create_api_router
+    from internal.controller.errors import install_error_handlers
+    from internal.service.events import EventService
+    from internal.service.venues import VenueService
+
+    users, venues, events = repositories
+    organizer = users.create(make_user("acceptance@example.com", role="organizer"))
+    app = FastAPI()
+    install_error_handlers(app)
+    app.include_router(create_api_router(
+        VenueService(venues), EventService(events, venues, users, lambda: datetime.now(UTC)),
+    ))
+    with TestClient(app) as client:
+        created = client.post("/api/v1/venues", json={"name": "Концертный зал", "address": "Адрес"})
+        assert created.status_code == 201 and created.headers["Location"]
+        venue_url = created.headers["Location"]
+        print("П1:", created.status_code, venue_url, created.json())
+        assert client.get(venue_url).json() == created.json()
+        assert client.post("/api/v1/venues", json={"name": "Концертный зал", "address": "Адрес"}).status_code == 409
+        page = client.get("/api/v1/venues?limit=2&offset=0")
+        assert page.status_code == 200 and len(page.json()) <= 2
+        updated = client.put(venue_url, json={"name": "Новый зал", "address": "Новый адрес"})
+        assert updated.status_code == 200 and updated.json()["address"] == "Новый адрес"
+        assert client.get(f"/api/v1/venues/{uuid4()}").status_code == 404
+        data = dict(venue_id=created.json()["id"], organizer_id=str(organizer.id),
+                    title="Концерт", starts_at=(datetime.now(UTC) + timedelta(days=7)).isoformat(),
+                    price=1500)
+        event = client.post("/api/v1/events", json=data)
+        assert event.status_code == 201 and event.json()["status"] == "draft"
+        assert client.get(event.headers["Location"]).json() == event.json()
+        invalid = client.post("/api/v1/events", json=data | {"starts_at": "2000-01-01T10:00:00Z"})
+        assert invalid.status_code == 400
+        print("П6:", invalid.status_code, invalid.json())
+        buyer = users.create(make_user("buyer@example.com"))
+        conflict = client.post("/api/v1/events", json=data | {"organizer_id": str(buyer.id)})
+        assert conflict.status_code == 409
+        print("П7:", conflict.status_code, conflict.json())
+        assert client.delete(venue_url).status_code == 409
+        cancel_url = event.headers["Location"] + "/cancel"
+        assert client.post(cancel_url).json()["status"] == "cancelled"
+        assert client.post(cancel_url).status_code == 409
+        assert client.get(event.headers["Location"]).json()["status"] == "cancelled"
+        spare = client.post("/api/v1/venues", json={"name": "Удалить", "address": "Адрес"})
+        deleted = client.delete(spare.headers["Location"])
+        assert deleted.status_code == 204 and deleted.content == b""
+        assert client.get(spare.headers["Location"]).status_code == 404
+        print("П1-П9: все проверки пройдены")

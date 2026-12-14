@@ -1,8 +1,9 @@
 from uuid import UUID
+from datetime import datetime
 
 from psycopg import Error as PsycopgError
 
-from internal.domain.errors import NotFoundError
+from internal.domain.errors import ConflictError, NotFoundError
 from internal.domain.models import Event
 from internal.repository.database import DatabasePool
 from internal.repository.postgres.common import normalize_pagination, raise_domain_error
@@ -23,6 +24,25 @@ def _event_from_row(row: tuple) -> Event:
 
 
 class PostgresEventRepository:
+    def cancel(self, event_id: UUID | str, expected_status: str, now: datetime) -> Event:
+        query = """
+            UPDATE events SET status = 'cancelled'
+            WHERE id = %s::uuid AND status = %s AND starts_at > %s
+            RETURNING id, venue_id, organizer_id, title, description,
+                      starts_at, price, status, created_at
+        """
+        try:
+            with self._database.connection() as connection:
+                with connection.cursor() as cursor:
+                    cursor.execute(query, (event_id, expected_status, now))
+                    row = cursor.fetchone()
+        except PsycopgError as error:
+            raise_domain_error(error)
+        if row is None:
+            self.get_by_id(event_id)
+            raise ConflictError("Состояние мероприятия изменилось или оно уже началось")
+        return _event_from_row(row)
+
     def __init__(self, database: DatabasePool) -> None:
         self._database = database
 

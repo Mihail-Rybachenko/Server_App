@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Protocol
 from uuid import UUID
 
@@ -30,6 +31,8 @@ class VenueRepository(Protocol):
 
 
 class EventRepository(Protocol):
+    def cancel(self, event_id: UUID | str, expected_status: str, now: datetime) -> Event: ...
+
     def create(self, event: Event) -> Event: ...
 
     def get_by_id(self, event_id: UUID | str) -> Event: ...
