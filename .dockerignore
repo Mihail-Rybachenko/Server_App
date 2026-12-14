@@ -1,0 +1,38 @@
+# Git, локальные настройки и секреты
+.git
+.gitignore
+.env
+.env.*
+.idea
+.vscode
+
+# Окружения, кэш и результаты сборки
+.venv
+venv
+**/__pycache__
+**/*.py[cod]
+**/*.egg-info
+.pytest_cache
+.ruff_cache
+.coverage
+htmlcov
+node_modules
+build
+dist
+bin
+**/*.log
+
+# Тесты и документация не нужны для запуска сервера
+tests
+scripts
+requirements-dev.txt
+pytest.ini
+docs
+output
+tmp
+README.md
+ARCHITECTURE.md
+openapi.yaml
+
+*.bundle
+migrations/
