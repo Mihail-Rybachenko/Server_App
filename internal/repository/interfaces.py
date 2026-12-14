@@ -1,0 +1,46 @@
+from dataclasses import dataclass
+from typing import Protocol
+from uuid import UUID
+
+from internal.domain.models import Event, User, Venue
+
+
+class UserRepository(Protocol):
+    def create(self, user: User) -> User: ...
+
+    def get_by_id(self, user_id: UUID | str) -> User: ...
+
+    def get_by_email(self, email: str) -> User: ...
+
+    def list(self, limit: int, offset: int) -> list[User]: ...
+
+    def delete(self, user_id: UUID | str) -> None: ...
+
+
+class VenueRepository(Protocol):
+    def create(self, venue: Venue) -> Venue: ...
+
+    def get_by_id(self, venue_id: UUID | str) -> Venue: ...
+
+    def list(self, limit: int, offset: int) -> list[Venue]: ...
+
+    def update(self, venue: Venue) -> Venue: ...
+
+    def delete(self, venue_id: UUID | str) -> None: ...
+
+
+class EventRepository(Protocol):
+    def create(self, event: Event) -> Event: ...
+
+    def get_by_id(self, event_id: UUID | str) -> Event: ...
+
+    def list(self, limit: int, offset: int) -> list[Event]: ...
+
+    def delete(self, event_id: UUID | str) -> None: ...
+
+
+@dataclass(frozen=True, slots=True)
+class RepositoryRegistry:
+    users: UserRepository
+    venues: VenueRepository
+    events: EventRepository

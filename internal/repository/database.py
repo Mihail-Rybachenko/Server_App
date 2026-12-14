@@ -53,5 +53,9 @@ class DatabasePool:
             logger.warning("Database health check failed", exc_info=True)
             return False
 
+    def connection(self):
+        """Borrow a connection and return it to the pool after the context exits."""
+        return self._pool.connection(timeout=3)
+
     def close(self) -> None:
         self._pool.close()

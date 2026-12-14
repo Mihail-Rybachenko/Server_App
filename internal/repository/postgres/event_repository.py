@@ -1,0 +1,103 @@
+from uuid import UUID
+
+from psycopg import Error as PsycopgError
+
+from internal.domain.errors import NotFoundError
+from internal.domain.models import Event
+from internal.repository.database import DatabasePool
+from internal.repository.postgres.common import normalize_pagination, raise_domain_error
+
+
+def _event_from_row(row: tuple) -> Event:
+    return Event(
+        id=row[0],
+        venue_id=row[1],
+        organizer_id=row[2],
+        title=row[3],
+        description=row[4],
+        starts_at=row[5],
+        price=row[6],
+        status=row[7],
+        created_at=row[8],
+    )
+
+
+class PostgresEventRepository:
+    def __init__(self, database: DatabasePool) -> None:
+        self._database = database
+
+    def create(self, event: Event) -> Event:
+        query = """
+            INSERT INTO events (
+                venue_id, organizer_id, title, description, starts_at, price, status
+            )
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
+            RETURNING id, venue_id, organizer_id, title, description,
+                      starts_at, price, status, created_at
+        """
+        parameters = (
+            event.venue_id,
+            event.organizer_id,
+            event.title,
+            event.description,
+            event.starts_at,
+            event.price,
+            event.status,
+        )
+        try:
+            with self._database.connection() as connection:
+                with connection.cursor() as cursor:
+                    cursor.execute(query, parameters)
+                    row = cursor.fetchone()
+        except PsycopgError as error:
+            raise_domain_error(error)
+        if row is None:
+            raise NotFoundError("created event was not returned")
+        return _event_from_row(row)
+
+    def get_by_id(self, event_id: UUID | str) -> Event:
+        query = """
+            SELECT id, venue_id, organizer_id, title, description,
+                   starts_at, price, status, created_at
+            FROM events
+            WHERE id = %s::uuid
+        """
+        try:
+            with self._database.connection() as connection:
+                with connection.cursor() as cursor:
+                    cursor.execute(query, (event_id,))
+                    row = cursor.fetchone()
+        except PsycopgError as error:
+            raise_domain_error(error)
+        if row is None:
+            raise NotFoundError("event not found")
+        return _event_from_row(row)
+
+    def list(self, limit: int, offset: int) -> list[Event]:
+        limit, offset = normalize_pagination(limit, offset)
+        query = """
+            SELECT id, venue_id, organizer_id, title, description,
+                   starts_at, price, status, created_at
+            FROM events
+            ORDER BY created_at DESC, id DESC
+            LIMIT %s OFFSET %s
+        """
+        try:
+            with self._database.connection() as connection:
+                with connection.cursor() as cursor:
+                    cursor.execute(query, (limit, offset))
+                    rows = cursor.fetchall()
+        except PsycopgError as error:
+            raise_domain_error(error)
+        return [_event_from_row(row) for row in rows]
+
+    def delete(self, event_id: UUID | str) -> None:
+        try:
+            with self._database.connection() as connection:
+                with connection.cursor() as cursor:
+                    cursor.execute("DELETE FROM events WHERE id = %s::uuid", (event_id,))
+                    affected_rows = cursor.rowcount
+        except PsycopgError as error:
+            raise_domain_error(error)
+        if affected_rows == 0:
+            raise NotFoundError("event not found")

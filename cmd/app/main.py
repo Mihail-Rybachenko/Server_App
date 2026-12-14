@@ -11,6 +11,10 @@ from fastapi import FastAPI
 from internal.config.settings import Settings
 from internal.controller.health import create_health_router
 from internal.repository.database import DatabasePool
+from internal.repository.interfaces import RepositoryRegistry
+from internal.repository.postgres.event_repository import PostgresEventRepository
+from internal.repository.postgres.user_repository import PostgresUserRepository
+from internal.repository.postgres.venue_repository import PostgresVenueRepository
 from internal.service.health import HealthService
 
 
@@ -18,6 +22,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     """Composition root: load configuration and connect the layers."""
     settings = settings if settings is not None else Settings()
     database = DatabasePool(settings.database_dsn, settings.db_max_conns)
+    repositories = RepositoryRegistry(
+        users=PostgresUserRepository(database),
+        venues=PostgresVenueRepository(database),
+        events=PostgresEventRepository(database),
+    )
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
@@ -34,6 +43,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     application.state.settings = settings
+    application.state.repositories = repositories
     health_service = HealthService(
         app_name=settings.app_name,
         version=settings.app_version,
