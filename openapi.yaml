@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Event Ticketing API
-  description: Спецификация REST API для сервиса продажи билетов на мероприятия (Лабораторная работа №2)
+  description: Спецификация REST API для сервиса продажи билетов на мероприятия
   version: 1.0.0
 
 servers:
