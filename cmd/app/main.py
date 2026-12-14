@@ -18,7 +18,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application = FastAPI(
         title=settings.app_name,
         version=settings.app_version,
-        description="Базовый каркас Event Ticketing API — лабораторная работа №3.",
+        description="Проверка состояния сервера Event Ticketing API.",
     )
     application.state.settings = settings
     health_service = HealthService(
