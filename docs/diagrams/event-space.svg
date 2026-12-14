@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="360" viewBox="0 0 1200 360">
+  <title>Event Space — от выбора места до билета</title>
+  <desc>В третьем ряду подсвечено седьмое место. На билете указаны тот же ряд и номер места.</desc>
+  <defs>
+    <linearGradient id="hall" x2="1" y2=".25">
+      <stop stop-color="#062c32"/><stop offset=".7" stop-color="#0e4848"/><stop offset="1" stop-color="#082f36"/>
+    </linearGradient>
+    <linearGradient id="paper" x2=".95" y2=".8">
+      <stop stop-color="#ffac68"/><stop offset="1" stop-color="#ff8051"/>
+    </linearGradient>
+    <pattern id="bars" width="37" height="42" patternUnits="userSpaceOnUse">
+      <path d="M0 0h3v42H0zM5 0h1v42H5zM9 0h5v42H9zM16 0h2v42H16zM21 0h1v42H21zM24 0h4v42H24zM30 0h2v42H30zM35 0h1v42H35z"/>
+    </pattern>
+    <g id="seat" fill="currentColor">
+      <rect x="-13" y="-13" width="26" height="22" rx="6"/>
+      <path d="M-17 1v6q0 7 7 7h20q7 0 7-7V1" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+    </g>
+    <g id="six">
+      <use xlink:href="#seat" x="-159" y="-23" transform="rotate(13 -159 -23)"/>
+      <use xlink:href="#seat" x="-115" y="-13" transform="rotate(10 -115 -13)"/>
+      <use xlink:href="#seat" x="-69" y="-5" transform="rotate(6 -69 -5)"/>
+      <use xlink:href="#seat" x="-23"/>
+      <use xlink:href="#seat" x="23"/>
+      <use xlink:href="#seat" x="69" y="-5" transform="rotate(-6 69 -5)"/>
+    </g>
+    <g id="row">
+      <use xlink:href="#six"/>
+      <use xlink:href="#seat" x="115" y="-13" transform="rotate(-10 115 -13)"/>
+      <use xlink:href="#seat" x="159" y="-23" transform="rotate(-13 159 -23)"/>
+    </g>
+    <style>
+      text {font-family:Arial,Helvetica,sans-serif}
+      .label {font-weight:bold;letter-spacing:3px;font-size:15px}
+      .pulse {transform-origin:745px 205px;animation:mark 2.8s ease-out infinite}
+      @keyframes mark {0%,15%{transform:scale(.75);opacity:0}30%{opacity:.9}80%,100%{transform:scale(1.55);opacity:0}}
+      @media (prefers-reduced-motion: reduce){.pulse{animation:none;opacity:.5}}
+    </style>
+  </defs>
+  <rect width="1200" height="360" rx="26" fill="url(#hall)"/>
+  <g transform="translate(52 0)">
+    <text class="label" y="69" fill="#91dcd2">EVENT TICKETING API</text>
+    <text y="153" x="-4" font-size="68" letter-spacing="-3" font-weight="bold" fill="#fffdf4">event space<tspan fill="#ff9562">.</tspan></text>
+    <text y="201" font-size="23" fill="#d0e7e4">Афиша, площадки и билеты</text>
+    <rect y="251" width="291" height="54" rx="27" fill="#daf6e7"/>
+    <text x="24" y="285" font-size="19" font-weight="bold" fill="#093a39">Как работает покупка</text>
+    <path d="M244 278h21m-9-9 9 9-9 9" fill="none" stroke="#093a39" stroke-width="2.5" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(630 0)">
+    <text class="label" x="0" y="49" text-anchor="middle" fill="#9ad0c5">СЦЕНА</text>
+    <path d="M-146 48Q0 91 146 48" stroke="#8bd0bf" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <use xlink:href="#row" y="118" color="#47827e"/>
+    <use xlink:href="#row" y="168" color="#35716f"/>
+    <use xlink:href="#six" y="218" color="#58988f"/>
+    <use xlink:href="#seat" x="159" y="195" color="#58988f" transform="rotate(-13 159 195)"/>
+    <use xlink:href="#row" y="268" color="#397a76"/>
+    <use xlink:href="#row" y="318" color="#2a6263"/>
+  </g>
+  <circle class="pulse" cx="745" cy="205" r="22" stroke="#ffac74" stroke-width="2" fill="none"/>
+  <use xlink:href="#seat" x="745" y="205" color="#ff9b60" transform="rotate(-10 745 205)"/>
+  <path d="M764 219h76l54-60" stroke="#ffac74" stroke-width="2" stroke-dasharray="4 6" fill="none"/>
+  <g transform="translate(891 28) rotate(7 120 148)" fill="#112f33">
+    <path d="M16 0H224Q240 0 240 16V193a13 13 0 0 0 0 26V280Q240 296 224 296H16Q0 296 0 280V219a13 13 0 0 0 0-26V16Q0 0 16 0" fill="url(#paper)"/>
+    <text class="label" x="23" y="38">БИЛЕТ</text>
+    <path d="M172 27h6m5 0h6m5 0h6m5 0h6" stroke="#112f33" stroke-width="8"/>
+    <text x="22" y="85" font-size="31" font-weight="bold" letter-spacing="-1">Джаз в зале</text>
+    <path d="M22 104h196M120 121v64" stroke="#112f33" opacity=".35"/>
+    <text class="label" x="24" y="137">РЯД</text>
+    <text class="label" x="139" y="137">МЕСТО</text>
+    <g font-size="45" font-weight="bold"><text x="22" y="182">03</text><text x="137" y="182">07</text></g>
+    <path d="M16 206h208" stroke="#112f33" stroke-width="2" stroke-dasharray="5 5" opacity=".55"/>
+    <rect x="22" y="231" width="196" height="40" fill="url(#bars)"/>
+  </g>
+</svg>
