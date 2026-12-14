@@ -1,5 +1,8 @@
 import logging
+import json
 from contextvars import ContextVar
+from datetime import UTC, datetime
+from time import perf_counter
 from uuid import uuid4
 
 from starlette.requests import Request
@@ -21,6 +24,12 @@ logger = logging.getLogger(__name__)
 
 class RequestLogFormatter(logging.Formatter):
     def format(self, record):
+        if hasattr(record, "access_event"):
+            return json.dumps({
+                "timestamp": datetime.fromtimestamp(record.created, UTC).isoformat(),
+                "level": record.levelname, "event": "http_request",
+                **record.access_event,
+            }, ensure_ascii=False)
         text = super().format(record)
         prefix = f"[requestId={record.request_id}] "
         return "\n".join(prefix + line for line in text.splitlines())
@@ -50,6 +59,7 @@ class RequestIdMiddleware:
         request_id = str(uuid4())
         scope.setdefault("state", {})["request_id"] = request_id
         token = request_id_context.set(request_id)
+        started_at = perf_counter()
         started = False
         status = 500
 
@@ -74,5 +84,12 @@ class RequestIdMiddleware:
                 response = internal_error(Request(scope), error)
                 await response(scope, receive, send_with_id)
         finally:
-            logger.info("%s status=%s", scope["method"], status)
+            actor = scope["state"].get("actor")
+            # Route templates avoid logging user-supplied path values or query secrets.
+            path = getattr(scope.get("route"), "path", "<unmatched>")
+            logger.info("HTTP request", extra={"access_event": {
+                "requestId": request_id, "method": scope["method"], "path": path,
+                "status": status, "durationMs": round((perf_counter() - started_at) * 1000, 3),
+                "userId": str(actor.user_id) if actor else None,
+            }})
             request_id_context.reset(token)

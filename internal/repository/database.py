@@ -1,3 +1,5 @@
+from contextlib import contextmanager
+from contextvars import ContextVar
 import logging
 from time import sleep
 
@@ -5,6 +7,7 @@ from psycopg import Error as PsycopgError
 from psycopg_pool import ConnectionPool, PoolTimeout
 
 
+audit_context = ContextVar("audit_context", default=None)
 logger = logging.getLogger(__name__)
 
 
@@ -18,6 +21,7 @@ class DatabasePool:
             min_size=1,
             max_size=max_connections,
             kwargs={"autocommit": True},
+            check=ConnectionPool.check_connection,
             open=False,
         )
 
@@ -53,9 +57,18 @@ class DatabasePool:
             logger.warning("Database health check failed", exc_info=True)
             return False
 
+    @contextmanager
     def connection(self):
         """Borrow a connection and return it to the pool after the context exits."""
-        return self._pool.connection(timeout=3)
+        with self._pool.connection(timeout=3) as conn:
+            audit = audit_context.get()
+            if audit is None:
+                yield conn
+                return
+            # Transaction-local values cannot leak into the next pooled request.
+            with conn.transaction():
+                conn.execute("SELECT set_config('app.admin', %s, true), set_config('app.request', %s, true)", audit)
+                yield conn
 
     def close(self) -> None:
         self._pool.close()

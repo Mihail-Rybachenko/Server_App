@@ -22,8 +22,8 @@ class VenueService:
     def get(self, venue_id: UUID) -> Venue:
         return self._venues.get_by_id(venue_id)
 
-    def list(self, limit: int = 20, offset: int = 0) -> list[Venue]:
-        return self._venues.list(min(max(limit, 1), 100), max(offset, 0))
+    def list(self, limit: int = 20, offset: int = 0, *, after=None) -> list[Venue]:
+        return self._venues.list(min(max(limit, 1), 100), max(offset, 0), **({"after": after} if after else {}))
 
     def update(self, venue_id: UUID, name: str, address: str) -> Venue:
         name, address = self._values(name, address)

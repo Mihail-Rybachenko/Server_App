@@ -2,6 +2,8 @@ import os
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from uuid import uuid4
+from pathlib import Path
+import runpy
 
 import pytest
 
@@ -40,13 +42,13 @@ def clean_database(database: DatabasePool):
     with database.connection() as connection:
         with connection.cursor() as cursor:
             cursor.execute(
-                "TRUNCATE tickets, events, seats, venues, users RESTART IDENTITY CASCADE"
+                "TRUNCATE admin_audit, tickets, events, seats, venues, users RESTART IDENTITY CASCADE"
             )
     yield
     with database.connection() as connection:
         with connection.cursor() as cursor:
             cursor.execute(
-                "TRUNCATE tickets, events, seats, venues, users RESTART IDENTITY CASCADE"
+                "TRUNCATE admin_audit, tickets, events, seats, venues, users RESTART IDENTITY CASCADE"
             )
 
 
@@ -333,3 +335,161 @@ def test_authentication_and_ownership_with_postgres(repositories, database):
         assert client.get(url, headers=headers["admin"]).status_code == 200
         assert client.post(url+"/cancel", headers=headers["admin"]).status_code == 200
         assert events.get_by_id(event.json()["id"]).status == "cancelled"
+
+
+@pytest.fixture
+def live_client(database):
+    """Full real composition: HTTP -> DTO -> JWT -> Service -> Repository -> PostgreSQL."""
+    import secrets
+    from fastapi.testclient import TestClient
+    from psycopg.conninfo import conninfo_to_dict
+    from internal.config.settings import Settings
+    params = conninfo_to_dict(os.environ["TEST_DATABASE_URL"])
+    settings = Settings(
+        _env_file=None, db_host=params["host"], db_port=int(params["port"]),
+        db_user=params["user"], db_password=params["password"], db_name=params["dbname"],
+        app_env="test", jwt_secret=secrets.token_urlsafe(48), db_max_conns=3,
+    )
+    root = Path(__file__).resolve().parents[2]
+    create_app = runpy.run_path(str(root / "cmd/app/main.py"))["create_app"]
+    app = create_app(settings)
+    with TestClient(app) as client:
+        yield client
+
+
+def test_ticket_race_audit_cursor_and_sessions(live_client, database):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+
+    client = live_client
+    base = "/api/v1"
+    def sign_in(name, admin=False):
+        body = dict(email=name+"@example.com", password="Example-test-pass", full_name=name)
+        uid = client.post(base+"/auth/register", json=body).json()["id"]
+        if admin:
+            with database.connection() as conn:
+                conn.execute("UPDATE users SET role='admin' WHERE id=%s", (uid,))
+        body.pop("full_name")
+        session = client.post(base+"/auth/login", json=body).json()
+        return {"Authorization": "Bearer "+session["access_token"]}, session["refresh_token"], uid
+
+    admin, _, uid = sign_in("manager", True)
+    buyer, refresh, _ = sign_in("buyer")
+    other, _, _ = sign_in("visitor")
+    venues = base+"/venues"
+    for name in ("One", "Two"):
+        created = client.post(venues, headers=admin, json=dict(name=name, address="Street"))
+        assert created.status_code == 201
+    url = created.headers["Location"]
+    first = client.get(venues+"?limit=1", headers=buyer)
+    second = client.get(venues, params={"cursor": first.headers["X-Next-Cursor"]}, headers=buyer)
+    assert [row["name"] for row in second.json()] == ["One"]
+    assert client.get(venues+"?cursor=bad", headers=buyer).status_code == 400
+    row = dict(row_label="A", count=2)
+    assert client.post(url+"/seats", headers=buyer, json=row).status_code == 403
+    assert client.post(url+"/seats", headers=admin, json=row).status_code == 201
+    data = dict(venue_id=created.json()["id"], title="Concert",
+                starts_at=(datetime.now(UTC)+timedelta(days=7)).isoformat(), price=125)
+    event = client.post(base+"/events", headers=buyer, json=data).headers["Location"]
+    assert client.get(base+"/catalog", headers=other).json() == []
+    assert client.post(event+"/publish", headers=other).status_code == 403
+    assert client.post(event+"/publish", headers=buyer).status_code == 200
+    assert len(client.get(base+"/catalog", headers=other).json()) == 1
+    seats = client.get(event+"/seats", headers=buyer).json()
+    barrier = Barrier(2)
+
+    def buy(headers):
+        barrier.wait(timeout=5)
+        return client.post(event+"/tickets", headers=headers, json={"seat_id": seats[0]["id"]})
+
+    with ThreadPoolExecutor(2) as pool:
+        results = list(pool.map(buy, [buyer, other]))
+    assert sorted(r.status_code for r in results) == [201, 409]
+    assert len(client.get(event+"/seats", headers=buyer).json()) == 1
+    mine = [client.get(base+"/tickets", headers=h).json() for h in (buyer, other)]
+    assert sorted(map(len, mine)) == [0, 1]
+    assert (mine[0]+mine[1])[0]["price_paid"] == "125.00"
+    assert client.post(event+"/cancel", headers=buyer).status_code == 200
+    winner = buyer if mine[0] else other
+    assert client.get(base+"/tickets", headers=winner).json()[0]["status"] == "cancelled"
+    assert client.get(base+"/admin/audit", headers=buyer).status_code == 403
+    logs = client.get(base+"/admin/audit", headers=admin).json()
+    assert any(r["actor_id"] == uid and r["request_id"] == created.headers["X-Request-ID"]
+               and r["after_data"]["name"] == "Two" for r in logs)
+    assert all(r["actor_id"] == uid for r in logs)
+    old = {"refresh_token": refresh}
+    rotated = client.post(base+"/auth/refresh", json=old).json()
+    assert client.post(base+"/auth/refresh", json=old).status_code == 401
+    renewed = {"Authorization": "Bearer "+rotated["access_token"]}
+    assert client.get(venues, headers=renewed).status_code == 200
+    assert client.post(base+"/auth/logout", json={"refresh_token": rotated["refresh_token"]}).status_code == 204
+    for headers in [buyer, renewed]:
+        assert client.get(venues, headers=headers).status_code == 401
+
+
+def test_end_to_end_event_lifecycle_with_application_factory(live_client, database):
+    client = live_client
+    def register(name):
+        body = dict(email=f"{name}@example.com", password="End-to-end-password-123", full_name=name)
+        response = client.post("/api/v1/auth/register", json=body)
+        assert response.status_code == 201
+        return response.json()
+
+    def login(name):
+        response = client.post("/api/v1/auth/login", json={
+            "email": f"{name}@example.com", "password": "End-to-end-password-123",
+        })
+        assert response.status_code == 200
+        return {"Authorization": "Bearer " + response.json()["access_token"]}
+
+    admin = register("e2e-admin")
+    with database.connection() as connection:
+        connection.execute("UPDATE users SET role='admin' WHERE id=%s", (admin["id"],))
+    admin_headers = login("e2e-admin")
+    venue = client.post("/api/v1/venues", headers=admin_headers,
+                        json={"name": "E2E Hall", "address": "Street"})
+    assert venue.status_code == 201
+    venue_url = venue.headers["Location"]
+    owner = register("e2e-owner")
+    owner_headers = login("e2e-owner")
+    data = dict(venue_id=venue.json()["id"], title="End-to-end event",
+                starts_at=(datetime.now(UTC)+timedelta(days=7)).isoformat(), price=1500)
+    event = client.post("/api/v1/events", headers=owner_headers, json=data)
+    assert event.status_code == 201
+    assert event.json()["organizer_id"] == owner["id"]
+    url = event.headers["Location"]
+    assert client.get(url, headers=owner_headers).json() == event.json()
+    assert client.get("/api/v1/venues?limit=2", headers=owner_headers).status_code == 200
+    invalid = client.post("/api/v1/events", headers=owner_headers,
+                          json=data | {"starts_at": "2000-01-01T10:00:00Z"})
+    assert invalid.status_code == 400
+    assert invalid.json()["error"]["code"] == "INVALID_INPUT"
+    register("e2e-other")
+    other_headers = login("e2e-other")
+    # Listing enforces ownership in SQL; filtering happens before pagination.
+    assert client.get("/api/v1/events").status_code == 401
+    assert client.get("/api/v1/events", headers=other_headers).json() == []
+    assert [row["id"] for row in client.get("/api/v1/events", headers=owner_headers).json()] == [event.json()["id"]]
+    assert [row["id"] for row in client.get("/api/v1/events", headers=admin_headers).json()] == [event.json()["id"]]
+    other_event = client.post("/api/v1/events", headers=other_headers,
+                              json=data | {"title": "Other user's event"})
+    assert other_event.status_code == 201
+    own_page = client.get("/api/v1/events?limit=1&offset=0", headers=owner_headers)
+    assert [row["id"] for row in own_page.json()] == [event.json()["id"]]
+    assert client.get("/api/v1/events?limit=1&offset=1", headers=owner_headers).json() == []
+    assert len(client.get("/api/v1/events", headers=admin_headers).json()) == 2
+    assert client.delete(other_event.headers["Location"], headers=other_headers).status_code == 204
+    assert client.get(url, headers=other_headers).status_code == 403
+    assert client.delete(url, headers=other_headers).status_code == 403
+    cancelled = client.post(url+"/cancel", headers=owner_headers)
+    assert cancelled.status_code == 200 and cancelled.json()["status"] == "cancelled"
+    conflict = client.post(url+"/cancel", headers=owner_headers)
+    assert conflict.status_code == 409 and conflict.json()["error"]["code"] == "CONFLICT"
+    deleted = client.delete(url, headers=owner_headers)
+    assert deleted.status_code == 204 and deleted.content == b""
+    assert client.get(url, headers=owner_headers).status_code == 404
+    assert client.delete(venue_url, headers=admin_headers).status_code == 204
+    with database.connection() as connection:
+        assert connection.execute("SELECT count(*) FROM events").fetchone()[0] == 0
+    health = client.get("/api/v1/health")
+    assert health.status_code == 200 and health.json()["db"] == "UP"

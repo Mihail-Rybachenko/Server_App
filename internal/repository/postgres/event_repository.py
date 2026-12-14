@@ -95,19 +95,22 @@ class PostgresEventRepository:
             raise NotFoundError("event not found")
         return _event_from_row(row)
 
-    def list(self, limit: int, offset: int) -> list[Event]:
+    def list(self, limit: int, offset: int, *, organizer_id: UUID | None = None, after=None) -> list[Event]:
         limit, offset = normalize_pagination(limit, offset)
-        query = """
+        condition = "AND (created_at,id)<(%s,%s)" if after else ""
+        query = f"""
             SELECT id, venue_id, organizer_id, title, description,
                    starts_at, price, status, created_at, ends_at
             FROM events
+            WHERE (%s::uuid IS NULL OR organizer_id = %s::uuid)
+            {condition}
             ORDER BY created_at DESC, id DESC
             LIMIT %s OFFSET %s
         """
         try:
             with self._database.connection() as connection:
                 with connection.cursor() as cursor:
-                    cursor.execute(query, (limit, offset))
+                    cursor.execute(query, (organizer_id, organizer_id, *(after or ()), limit, offset))
                     rows = cursor.fetchall()
         except PsycopgError as error:
             raise_domain_error(error)

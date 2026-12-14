@@ -44,6 +44,12 @@ class EventService:
             raise ForbiddenError("access denied to another user's event")
         return event
 
+    def list(self, limit: int, offset: int, *, actor: Actor, after=None) -> list[Event]:
+        return self._events.list(
+            limit, offset, organizer_id=None if actor.role == "admin" else actor.user_id,
+            **({"after": after} if after else {}),
+        )
+
     def cancel(self, event_id: UUID, *, actor: Actor) -> Event:
         event = self.get(event_id, actor=actor)
         now = self._clock()
@@ -52,3 +58,12 @@ class EventService:
         if event.starts_at <= now:
             raise ConflictError("Начавшееся мероприятие нельзя отменить")
         return self._events.cancel(event_id, event.status, now)
+
+    def delete(self, event_id: UUID, *, actor: Actor) -> None:
+        event = self.get(event_id, actor=actor)
+        if event.status not in ("draft", "cancelled"):
+            raise ConflictError("Удалить можно только черновик или отменённое мероприятие")
+        if event.starts_at <= self._clock():
+            raise ConflictError("Начавшееся мероприятие нельзя удалить")
+        # FK restrictions preserve any ticket history.
+        self._events.delete(event_id)

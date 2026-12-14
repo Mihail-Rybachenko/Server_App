@@ -13,6 +13,7 @@ EventStatus = Literal["draft", "published", "cancelled", "finished"]
 class Actor:
     user_id: UUID
     role: UserRole
+    session_id: UUID | None = None
 
 
 @dataclass(slots=True)

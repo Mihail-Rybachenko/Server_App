@@ -47,6 +47,11 @@ def install_error_handlers(app: FastAPI) -> None:
                 if not isinstance(operation, dict) or "responses" not in operation:
                     continue
                 responses = operation["responses"]
+                if "200" in responses and any(p.get("name") == "cursor" for p in operation.get("parameters", [])):
+                    responses["200"].setdefault("headers", {})["X-Next-Cursor"] = {
+                        "description": "Передайте значение как cursor для следующей страницы",
+                        "schema": {"type": "string"},
+                    }
                 responses.pop("422", None)
                 for code, response in responses.items():
                     response.setdefault("headers", {})["X-Request-ID"] = {

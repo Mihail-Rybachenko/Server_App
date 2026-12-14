@@ -96,8 +96,11 @@ class ErrorBody(BaseModel):
     timestamp: datetime
 
 
-class ErrorResponse(BaseModel):
+class Error(BaseModel):
     error: ErrorBody
+
+
+ErrorResponse = Error
 
 
 class RegisterRequest(BaseModel):
@@ -129,7 +132,13 @@ class UserResponse(BaseModel):
     created_at: datetime
 
 
+class RefreshRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    refresh_token: SecretStr = Field(min_length=1, max_length=128)
+
+
 class AuthResponse(BaseModel):
+    refresh_token: str | None = None
     access_token: str
     token_type: Literal["bearer"] = "bearer"
     expires_in: int

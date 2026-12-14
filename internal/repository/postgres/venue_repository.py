@@ -50,18 +50,20 @@ class PostgresVenueRepository:
             raise NotFoundError("venue not found")
         return _venue_from_row(row)
 
-    def list(self, limit: int, offset: int) -> list[Venue]:
+    def list(self, limit: int, offset: int, *, after=None) -> list[Venue]:
         limit, offset = normalize_pagination(limit, offset)
-        query = """
+        condition = "WHERE (created_at,id)<(%s,%s)" if after else ""
+        query = f"""
             SELECT id, name, address, created_at
             FROM venues
+            {condition}
             ORDER BY created_at DESC, id DESC
             LIMIT %s OFFSET %s
         """
         try:
             with self._database.connection() as connection:
                 with connection.cursor() as cursor:
-                    cursor.execute(query, (limit, offset))
+                    cursor.execute(query, (*(after or ()), limit, offset))
                     rows = cursor.fetchall()
         except PsycopgError as error:
             raise_domain_error(error)

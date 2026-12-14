@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 from internal.controller.api import create_api_router
 from internal.controller.auth import get_current_actor
 from internal.controller.errors import install_error_handlers
-from internal.domain.errors import ConflictError, InvalidInputError, NotFoundError
+from internal.domain.errors import ConflictError, ForbiddenError, InvalidInputError, NotFoundError
 from internal.domain.models import Actor, Event, User, Venue
 from internal.repository.interfaces import EventRepository, UserRepository, VenueRepository
 from internal.service.events import EventService
@@ -105,6 +105,32 @@ def test_cancel_success(context):
     events.cancel.return_value = replace(event, status="cancelled")
     assert service.cancel(event.id, actor=Actor(event.organizer_id, "user")).status == "cancelled"
     events.cancel.assert_called_once_with(event.id, "draft", NOW)
+
+
+def test_owner_can_delete_cancelled_future_event(context):
+    service, events, _, _, data = context
+    event = Event(**data, id=uuid4(), status="cancelled")
+    events.get_by_id.return_value = event
+    service.delete(event.id, actor=Actor(event.organizer_id, "user"))
+    events.delete.assert_called_once_with(event.id)
+
+
+def test_other_user_cannot_delete_event(context):
+    service, events, _, _, data = context
+    event = Event(**data, id=uuid4())
+    events.get_by_id.return_value = event
+    with pytest.raises(ForbiddenError):
+        service.delete(event.id, actor=Actor(uuid4(), "user"))
+    events.delete.assert_not_called()
+
+
+def test_published_event_cannot_be_deleted(context):
+    service, events, _, _, data = context
+    event = Event(**data, id=uuid4(), status="published")
+    events.get_by_id.return_value = event
+    with pytest.raises(ConflictError):
+        service.delete(event.id, actor=Actor(event.organizer_id, "user"))
+    events.delete.assert_not_called()
 
 
 def test_venue_normalization_and_pagination():

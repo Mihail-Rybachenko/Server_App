@@ -9,8 +9,8 @@ class DatabaseHealthChecker(Protocol):
 
 @dataclass(frozen=True)
 class HealthStatus:
-    status: Literal["pass", "unavailable"]
-    db: Literal["up", "down"]
+    status: Literal["UP", "DOWN"]
+    db: Literal["UP", "DOWN"]
     app: str
     version: str
     environment: str
@@ -36,8 +36,8 @@ class HealthService:
     def get_status(self) -> HealthStatus:
         database_is_available = self._database.is_available()
         return HealthStatus(
-            status="pass" if database_is_available else "unavailable",
-            db="up" if database_is_available else "down",
+            status="UP" if database_is_available else "DOWN",
+            db="UP" if database_is_available else "DOWN",
             app=self._app_name,
             version=self._version,
             environment=self._environment,

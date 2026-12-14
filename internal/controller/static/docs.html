@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>__APP_TITLE__ — API</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.31.0/swagger-ui.css">
+  <link rel="stylesheet" href="__ROOT_PATH__/docs-assets/docs.css">
+</head>
+<body data-root-path="__ROOT_PATH__">
+  <header class="account-bar">
+    <div><strong>__APP_TITLE__</strong><span class="subtitle">Проверка API</span></div>
+    <div id="account" hidden>
+      <span id="account-name"></span>
+      <span id="account-role" class="role"></span>
+      <button id="logout" type="button">Выйти</button>
+    </div>
+  </header>
+  <main>
+    <section id="auth-panel" class="auth-panel" aria-labelledby="auth-title">
+      <h1 id="auth-title">Вход в аккаунт</h1>
+      <p>Войдите, чтобы просматривать площадки и управлять своими мероприятиями.</p>
+      <div class="auth-tabs" role="group" aria-label="Вход или регистрация">
+        <button id="login-tab" type="button" aria-pressed="true">Вход</button>
+        <button id="register-tab" type="button" aria-pressed="false">Регистрация</button>
+      </div>
+      <form id="auth-form" autocomplete="off">
+        <label id="name-field" hidden>Имя
+          <input id="full-name" name="full_name" type="text" maxlength="100" autocomplete="off">
+        </label>
+        <label>Электронная почта
+          <input id="email" name="email" type="email" required maxlength="255" autocomplete="off">
+        </label>
+        <label>Пароль
+          <input id="password" name="password" type="password" required maxlength="128" autocomplete="off">
+        </label>
+        <button id="submit-auth" type="submit">Войти</button>
+      </form>
+      <p id="auth-message" role="status" aria-live="polite"></p>
+    </section>
+    <p id="session-note" class="session-note" hidden>Доступны действия вашей роли. При выходе введённые примеры и ответы очищаются.</p>
+    <p id="api-message" class="api-message" role="status" aria-live="polite"></p>
+    <div id="swagger-ui"></div>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.31.0/swagger-ui-bundle.js"></script>
+  <script src="__ROOT_PATH__/assets/session.js" defer></script>
+  <script src="__ROOT_PATH__/docs-assets/docs.js" defer></script>
+</body>
+</html>

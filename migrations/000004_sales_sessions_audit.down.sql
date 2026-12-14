@@ -1,0 +1,11 @@
+BEGIN;
+DROP TRIGGER cancel_event_tickets ON events;
+DROP FUNCTION cancel_tickets();
+DROP TRIGGER audit_tickets ON tickets;
+DROP TRIGGER audit_seats ON seats;
+DROP TRIGGER audit_events ON events;
+DROP TRIGGER audit_venues ON venues;
+DROP FUNCTION audit_changes();
+DROP TABLE admin_audit, sessions;
+DROP INDEX tickets_page, published_page, organizer_page, events_page, venues_page;
+COMMIT;

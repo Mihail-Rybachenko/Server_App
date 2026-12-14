@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#18282c">
+  <title>Event Space — площадки и мероприятия</title>
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+  <section id="welcome" class="welcome">
+    <div class="welcome-story">
+      <a class="brand brand-light" href="#/login" aria-label="Event Space — главная"><span class="brand-symbol">e.</span> event space<span class="brand-point"></span></a>
+      <div class="welcome-copy"><span class="eyebrow">ПРОСТРАНСТВО ДЛЯ ВАШИХ ИДЕЙ</span><h1>Хорошие события<br>начинаются<br><em>здесь.</em></h1><p>Найдите площадку. Запланируйте мероприятие.<br>Держите важные детали под контролем.</p></div>
+      <div class="ticket-art" aria-hidden="true"><div class="ticket-date">DEC<span>20</span></div><div class="ticket-main"><span class="ticket-overline">ВАШЕ СЛЕДУЮЩЕЕ СОБЫТИЕ</span><strong>Есть идея?<br>Будет событие.</strong><div class="ticket-lines"></div></div><div class="ticket-stub">EVENT SPACE · ADMIT ONE</div></div>
+      <div class="welcome-footer"><span>Место, время, люди.</span><span>Всё начинается с идеи.</span></div>
+    </div>
+    <div class="welcome-form-wrap">
+      <div class="welcome-form">
+        <span class="eyebrow dark-eyebrow">ВАШ ЛИЧНЫЙ КАБИНЕТ</span>
+        <h2 id="auth-heading">С возвращением</h2>
+        <p id="auth-description">Войдите, чтобы продолжить работу с мероприятиями.</p>
+        <div class="auth-switch" role="group" aria-label="Вход или регистрация"><button id="signin-tab" type="button" aria-pressed="true">Вход</button><button id="signup-tab" type="button" aria-pressed="false">Регистрация</button></div>
+        <form id="session-form" autocomplete="off">
+          <label id="signup-name-field" hidden>Ваше имя<input id="signup-name" name="full_name" maxlength="100" placeholder="Как к вам обращаться" autocomplete="off"></label>
+          <label>Электронная почта<input id="session-email" name="email" type="email" required maxlength="255" placeholder="you@example.com" autocomplete="off"></label>
+          <label>Пароль<input id="session-password" name="password" type="password" required maxlength="128" placeholder="Введите пароль" autocomplete="off"></label>
+          <p id="password-help" class="field-help" hidden>От 8 до 128 символов.</p>
+          <p id="session-error" class="form-error" role="alert"></p>
+          <button id="session-submit" class="button primary wide" type="submit">Войти в кабинет</button>
+        </form>
+        <p class="auth-footnote">После входа доступны ваши мероприятия и каталог площадок.</p>
+      </div>
+      <span class="auth-copyright">EVENT SPACE / ПЛАНИРУЙТЕ БОЛЬШЕ</span>
+    </div>
+  </section>
+
+  <div id="workspace" class="workspace" hidden>
+    <aside class="sidebar">
+      <a class="brand" href="#/events"><span class="brand-symbol">e.</span> event space<span class="brand-point"></span></a>
+      <div class="workspace-label">РАБОЧЕЕ ПРОСТРАНСТВО</div>
+      <nav aria-label="Основная навигация"><a href="#/events" data-nav="events"><span data-icon="calendar"></span><span id="events-nav-label">Мои мероприятия</span></a><a href="#/venues" data-nav="venues"><span data-icon="pin"></span>Площадки</a>
+      <a href="#/catalog" data-nav="catalog"><span data-icon="calendar"></span>Афиша</a>
+      <a href="#/tickets" data-nav="tickets"><span data-icon="clock"></span>Мои билеты</a>
+      <div id="admin-navigation" hidden><div class="workspace-label">АДМИНИСТРИРОВАНИЕ</div><a href="#/admin/venues" data-nav="admin/venues"><span data-icon="settings"></span>Управление площадками</a><a href="#/admin/audit" data-nav="admin/audit"><span data-icon="clock"></span>Журнал действий</a></div></nav>
+      <div class="sidebar-bottom"><div class="profile"><span id="profile-avatar" class="avatar"></span><div><strong id="profile-name"></strong><span id="profile-role"></span></div></div><button id="signout" class="signout" type="button"><span data-icon="logout"></span>Выйти из аккаунта</button></div>
+    </aside>
+    <main class="main-area">
+      <header class="topbar"><span id="breadcrumb">Личный кабинет / Мероприятия</span><span class="topbar-brand">Создавайте поводы встретиться<span class="mini-dot"></span></span></header>
+      <div class="page-content">
+        <div class="page-heading"><div><span id="page-eyebrow" class="eyebrow dark-eyebrow">ВАШИ ПЛАНЫ</span><h1 id="page-title">Мои мероприятия</h1><p id="page-description">Каждая идея заслуживает своего события.</p></div><button id="new-item" class="button primary" type="button"><span data-icon="plus"></span><span id="new-item-label">Создать мероприятие</span></button></div>
+        <div id="page-alert" class="page-alert" role="alert" hidden></div>
+        <div id="list-toolbar" class="list-toolbar"><div class="search-box"><span data-icon="search"></span><input id="search" type="search" placeholder="Поиск на этой странице" aria-label="Поиск на этой странице"></div><span id="result-count" class="result-count"></span><button id="refresh" class="button quiet" type="button"><span data-icon="refresh"></span>Обновить</button></div>
+        <div id="loading" class="loading" role="status" hidden><span class="spinner"></span>Загружаем данные…</div>
+        <div id="items" class="items-grid"></div>
+        <div id="empty-state" class="empty-state" hidden><span class="empty-symbol" data-icon="calendar"></span><h2 id="empty-title">Здесь начнётся ваша история</h2><p id="empty-description">Создайте первое мероприятие — выберите площадку, дату и название.</p><button id="empty-action" class="button primary" type="button">Создать мероприятие</button></div>
+        <div id="pagination" class="pagination" hidden><span id="page-number"></span><div><button id="previous-page" class="button quiet" type="button">Назад</button><button id="next-page" class="button quiet" type="button">Далее</button></div></div>
+      </div>
+      <footer class="workspace-footer"><span>EVENT SPACE</span><span>Ваши идеи. Ваше пространство.</span></footer>
+    </main>
+  </div>
+
+  <dialog id="editor" class="modal"><div class="modal-heading"><div><span class="eyebrow dark-eyebrow" id="editor-eyebrow">НОВОЕ СОБЫТИЕ</span><h2 id="editor-title">Создать мероприятие</h2></div><button type="button" class="icon-button" id="close-editor" aria-label="Закрыть"><span data-icon="close"></span></button></div><form id="editor-form" autocomplete="off"><div id="editor-fields" class="editor-fields"></div><p id="editor-error" class="form-error" role="alert"></p><div class="modal-actions"><button id="cancel-editor" class="button quiet" type="button">Отмена</button><button id="save-editor" class="button primary" type="submit">Сохранить</button></div></form></dialog>
+  <dialog id="confirmation" class="modal compact-modal"><div class="confirmation-icon" data-icon="alert"></div><h2 id="confirmation-title"></h2><p id="confirmation-text"></p><p id="confirmation-error" class="form-error" role="alert"></p><div class="modal-actions"><button id="dismiss-confirmation" type="button" class="button quiet">Оставить</button><button id="accept-confirmation" type="button" class="button danger">Удалить</button></div></dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <script src="assets/session.js" defer></script>
+  <script src="assets/site.js" defer></script>
+</body>
+</html>

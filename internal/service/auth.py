@@ -20,11 +20,12 @@ class TokenManager:
         self.ttl = ttl
         self._clock = clock or (lambda: datetime.now(UTC))
 
-    def issue(self, user: User) -> str:
+    def issue(self, user: User, session_id=None) -> str:
         now = int(self._clock().timestamp())
         return jwt.encode({
             "sub": str(user.id), "userId": str(user.id), "role": user.role,
-            "iat": now, "exp": now + self.ttl,
+            **({"sid": str(session_id)} if session_id else {}),
+            "jti": secrets.token_hex(16), "iat": now, "exp": now + self.ttl,
         }, self._secret, algorithm="HS256")
 
     def parse(self, token: str) -> Actor:
@@ -41,14 +42,15 @@ class TokenManager:
                 raise ValueError("invalid timestamp type")
             if not 0 < claims["exp"] - claims["iat"] <= 86400:
                 raise ValueError("invalid validity period")
-            return Actor(UUID(claims["sub"]), claims["role"])
+            return Actor(UUID(claims["sub"]), claims["role"], UUID(str(claims["sid"])) if "sid" in claims else None)
         except (jwt.PyJWTError, ValueError, TypeError, KeyError) as error:
             raise UnauthorizedError("invalid or expired token") from error
 
 
 class AuthService:
     def __init__(self, users: UserRepository, tokens: TokenManager,
-                 hasher: PasswordHasher | None = None):
+                 hasher: PasswordHasher | None = None, *, sessions=None):
+        self.sessions = sessions
         self._users, self.tokens = users, tokens
         self._hasher = hasher or PasswordHasher()
         self._dummy_hash = self._hasher.hash(secrets.token_urlsafe(32))
@@ -65,7 +67,7 @@ class AuthService:
             full_name=full_name, role="user",
         ))
 
-    def login(self, email: str, password: str) -> str:
+    def login(self, email: str, password: str) -> tuple[str, str | None]:
         try:
             user = self._users.get_by_email(email.strip().lower())
         except NotFoundError:
@@ -77,7 +79,23 @@ class AuthService:
             valid = False
         if user is None or not valid:
             raise UnauthorizedError("invalid email or password")
-        return self.tokens.issue(user)
+        if self.sessions is None:
+            return self.tokens.issue(user), None
+        refresh = secrets.token_urlsafe(48)
+        sid = self.sessions.start(user, refresh)
+        return self.tokens.issue(user, sid), refresh
+
+    def refresh(self, previous: str):
+        refresh = secrets.token_urlsafe(48)
+        pair = self.sessions.rotate(previous, refresh) if self.sessions else None
+        if not pair:
+            raise UnauthorizedError("invalid or expired token")
+        sid, user_id = pair
+        return self.tokens.issue(self._users.get_by_id(user_id), sid), refresh
+
+    def logout(self, refresh: str):
+        if self.sessions:
+            self.sessions.revoke(refresh)
 
     def authenticate(self, token: str) -> Actor:
         actor = self.tokens.parse(token)
@@ -86,6 +104,9 @@ class AuthService:
         except NotFoundError as error:
             raise UnauthorizedError("invalid or expired token") from error
         # Deleted accounts and changed roles require a new login.
-        if current.role != actor.role:
+        if current.role != actor.role or (self.sessions and not self.sessions.active(actor)):
             raise UnauthorizedError("invalid or expired token")
         return actor
+
+    def profile(self, actor: Actor) -> User:
+        return self._users.get_by_id(actor.user_id)

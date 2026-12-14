@@ -14,6 +14,8 @@ from fastapi.testclient import TestClient
 from internal.controller.api import create_api_router
 from internal.controller.auth import create_auth_router
 from internal.controller.errors import install_error_handlers
+from internal.controller.docs import install_docs_ui
+from internal.controller.site import install_site
 from internal.domain.errors import AlreadyExistsError, NotFoundError
 from internal.domain.models import User, Venue
 from internal.repository.interfaces import VenueRepository
@@ -81,10 +83,12 @@ def security():
     tokens = TokenManager(key, 3600)
     # Smaller test parameters keep the HTTP suite inexpensive; production uses library defaults.
     auth = AuthService(users, tokens, PasswordHasher(time_cost=1, memory_cost=8192, parallelism=1))
-    app = FastAPI()
+    app = FastAPI(docs_url=None)
     app.state.auth_service = auth
     install_error_handlers(app)
     app.include_router(create_auth_router(auth))
+    install_docs_ui(app)
+    install_site(app)
     app.include_router(create_api_router(
         VenueService(venues), EventService(events, venues, users, lambda: datetime.now(UTC)),
     ))
@@ -256,3 +260,54 @@ def test_legacy_invalid_password_hash_does_not_cause_500(security):
     client, _, users, *_ = security
     users.create(User(email="legacy@example.com", password_hash="demo-not-for-login", full_name="Legacy"))
     check(login(client, "legacy@example.com"), 401, "UNAUTHORIZED")
+
+
+def test_current_profile_uses_verified_identity_and_never_exposes_hash(security):
+    client, _, users, *_ = security
+    check(client.get("/api/v1/auth/me"), 401, "UNAUTHORIZED")
+    registered = register(client).json()
+    result = client.get("/api/v1/auth/me", headers=headers(client))
+    assert result.status_code == 200
+    assert result.headers["Cache-Control"] == "no-store"
+    assert result.json() == registered
+    assert "password" not in result.text
+    users.get_by_email("user@example.com").role = "admin"
+    updated = client.get("/api/v1/auth/me", headers=headers(client))
+    assert updated.json()["role"] == "admin"
+
+
+def test_docs_and_assets_are_public_uncached_and_not_api_operations(security):
+    client, *_ = security
+    page = client.get("/docs")
+    assert page.status_code == 200
+    assert page.headers["Cache-Control"] == "no-store"
+    assert 'id="auth-form"' in page.text
+    assert 'id="logout"' in page.text
+    for asset in ("docs.js", "docs.css"):
+        response = client.get("/docs-assets/" + asset)
+        assert response.status_code == 200
+        assert response.headers["Cache-Control"] == "no-store"
+    assert client.get("/docs-assets/auth.py").status_code == 404
+    schema = client.get("/openapi.json").json()
+    assert "/docs" not in schema["paths"]
+    assert not any(path.startswith("/docs-assets") for path in schema["paths"])
+    for path, methods in {
+        "/api/v1/venues": ["post"],
+        "/api/v1/venues/{venue_id}": ["put", "delete"],
+    }.items():
+        for method in methods:
+            assert schema["paths"][path][method]["x-required-role"] == "admin"
+    assert "x-required-role" not in schema["paths"]["/api/v1/venues"]["get"]
+
+
+def test_site_is_public_but_assets_do_not_expose_server_files(security):
+    client, *_ = security
+    result = client.get("/")
+    assert result.status_code == 200 and result.headers["Cache-Control"] == "no-store"
+    assert 'id="session-form"' in result.text
+    assert 'id="admin-navigation" hidden' in result.text
+    for asset in ("site.js", "site.css"):
+        response = client.get("/assets/" + asset)
+        assert response.status_code == 200
+    assert client.get("/assets/auth.py").status_code == 404
+    assert "/" not in client.get("/openapi.json").json()["paths"]

@@ -206,18 +206,21 @@ def test_openapi_documents_actual_errors(api):
     responses = schema["paths"]["/api/v1/venues"]["post"]["responses"]
     assert "400" in responses and "422" not in responses
     assert "X-Request-ID" in responses["201"]["headers"]
-    assert "error" in schema["components"]["schemas"]["ErrorResponse"]["properties"]
+    assert "error" in schema["components"]["schemas"]["Error"]["properties"]
 
 
-def test_health_failure_uses_same_error_format():
+def test_health_failure_returns_readiness_diagnostics():
     from internal.controller.health import create_health_router
     from internal.service.health import HealthService, HealthStatus
     service = Mock(spec=HealthService)
     service.get_status.return_value = HealthStatus(
-        status="unavailable", db="down", app="Test", version="1", environment="test", uptime=1,
+        status="DOWN", db="DOWN", app="Test", version="1", environment="test", uptime=1,
     )
     app = FastAPI()
     install_error_handlers(app)
     app.include_router(create_health_router(service))
     with TestClient(app) as client:
-        check_error(client.get("/api/v1/health"), 503, "SERVICE_UNAVAILABLE")
+        response = client.get("/api/v1/health")
+        assert response.status_code == 503
+        assert response.json()["status"] == response.json()["db"] == "DOWN"
+        UUID(response.headers["X-Request-ID"])

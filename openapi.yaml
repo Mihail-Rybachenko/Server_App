@@ -1,8 +1,12 @@
 openapi: 3.1.0
 info:
   title: Event Ticketing API
-  description: Event Ticketing API с подключением к PostgreSQL.
+  description: Защищённый API управления площадками и мероприятиями. JWT, PostgreSQL
+    и диагностика.
   version: 1.0.0
+servers:
+- url: /
+  description: Текущий сервер
 paths:
   /api/v1/auth/register:
     post:
@@ -29,12 +33,24 @@ paths:
               schema:
                 type: string
                 format: uuid
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
         '400':
           description: Bad Request
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/Error'
           headers:
             X-Request-ID:
               description: Уникальный идентификатор запроса
@@ -46,7 +62,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/Error'
           headers:
             X-Request-ID:
               description: Уникальный идентификатор запроса
@@ -58,7 +74,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/Error'
           headers:
             X-Request-ID:
               description: Уникальный идентификатор запроса
@@ -70,7 +86,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/Error'
           headers:
             X-Request-ID:
               description: Уникальный идентификатор запроса
@@ -102,12 +118,24 @@ paths:
               schema:
                 type: string
                 format: uuid
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
         '400':
           description: Bad Request
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/Error'
           headers:
             X-Request-ID:
               description: Уникальный идентификатор запроса
@@ -119,7 +147,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/Error'
           headers:
             X-Request-ID:
               description: Уникальный идентификатор запроса
@@ -131,7 +159,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/Error'
           headers:
             X-Request-ID:
               description: Уникальный идентификатор запроса
@@ -143,13 +171,260 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/Error'
           headers:
             X-Request-ID:
               description: Уникальный идентификатор запроса
               schema:
                 type: string
                 format: uuid
+  /api/v1/auth/refresh:
+    post:
+      tags:
+      - Auth
+      summary: Refresh Session
+      operationId: refresh_session_api_v1_auth_refresh_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+  /api/v1/auth/logout:
+    post:
+      tags:
+      - Auth
+      summary: Logout
+      operationId: logout_api_v1_auth_logout_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+        required: true
+      responses:
+        '204':
+          description: Successful Response
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+  /api/v1/auth/me:
+    get:
+      tags:
+      - Auth
+      summary: Me
+      operationId: me_api_v1_auth_me_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+      security:
+      - bearerAuth: []
   /api/v1/venues:
     post:
       tags:
@@ -180,11 +455,23 @@ paths:
               schema:
                 type: string
                 format: uuid
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Too Many Requests
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
         '400':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/Error'
           description: Bad Request
           headers:
             X-Request-ID:
@@ -196,7 +483,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/Error'
           description: Unauthorized
           headers:
             X-Request-ID:
@@ -208,7 +495,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/Error'
           description: Forbidden
           headers:
             X-Request-ID:
@@ -220,7 +507,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/Error'
           description: Not Found
           headers:
             X-Request-ID:
@@ -232,7 +519,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/Error'
           description: Conflict
           headers:
             X-Request-ID:
@@ -244,7 +531,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/Error'
           description: Internal Server Error
           headers:
             X-Request-ID:
@@ -252,6 +539,7 @@ paths:
               schema:
                 type: string
                 format: uuid
+      x-required-role: admin
     get:
       tags:
       - Venues
@@ -277,6 +565,14 @@ paths:
           minimum: 0
           default: 0
           title: Offset
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Cursor
       responses:
         '200':
           description: Successful Response
@@ -288,6 +584,22 @@ paths:
                   $ref: '#/components/schemas/VenueResponse'
                 title: Response List Venues Api V1 Venues Get
           headers:
+            X-Next-Cursor:
+              description: Передайте значение как cursor для следующей страницы
+              schema:
+                type: string
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Too Many Requests
+          headers:
             X-Request-ID:
               description: Уникальный идентификатор запроса
               schema:
@@ -297,7 +609,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/Error'
           description: Bad Request
           headers:
             X-Request-ID:
@@ -309,7 +621,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/Error'
           description: Unauthorized
           headers:
             X-Request-ID:
@@ -321,7 +633,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/Error'
           description: Forbidden
           headers:
             X-Request-ID:
@@ -333,7 +645,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/Error'
           description: Not Found
           headers:
             X-Request-ID:
@@ -345,7 +657,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/Error'
           description: Conflict
           headers:
             X-Request-ID:
@@ -357,7 +669,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/Error'
           description: Internal Server Error
           headers:
             X-Request-ID:
@@ -394,11 +706,23 @@ paths:
               schema:
                 type: string
                 format: uuid
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Too Many Requests
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
         '400':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/Error'
           description: Bad Request
           headers:
             X-Request-ID:
@@ -410,7 +734,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/Error'
           description: Unauthorized
           headers:
             X-Request-ID:
@@ -422,7 +746,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/Error'
           description: Forbidden
           headers:
             X-Request-ID:
@@ -434,7 +758,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/Error'
           description: Not Found
           headers:
             X-Request-ID:
@@ -446,7 +770,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/Error'
           description: Conflict
           headers:
             X-Request-ID:
@@ -458,7 +782,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/Error'
           description: Internal Server Error
           headers:
             X-Request-ID:
@@ -500,11 +824,23 @@ paths:
               schema:
                 type: string
                 format: uuid
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Too Many Requests
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
         '400':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/Error'
           description: Bad Request
           headers:
             X-Request-ID:
@@ -516,7 +852,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/Error'
           description: Unauthorized
           headers:
             X-Request-ID:
@@ -528,7 +864,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/Error'
           description: Forbidden
           headers:
             X-Request-ID:
@@ -540,7 +876,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/Error'
           description: Not Found
           headers:
             X-Request-ID:
@@ -552,7 +888,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/Error'
           description: Conflict
           headers:
             X-Request-ID:
@@ -564,7 +900,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/Error'
           description: Internal Server Error
           headers:
             X-Request-ID:
@@ -572,6 +908,7 @@ paths:
               schema:
                 type: string
                 format: uuid
+      x-required-role: admin
     delete:
       tags:
       - Venues
@@ -596,11 +933,23 @@ paths:
               schema:
                 type: string
                 format: uuid
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Too Many Requests
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
         '400':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/Error'
           description: Bad Request
           headers:
             X-Request-ID:
@@ -612,7 +961,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/Error'
           description: Unauthorized
           headers:
             X-Request-ID:
@@ -624,7 +973,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/Error'
           description: Forbidden
           headers:
             X-Request-ID:
@@ -636,7 +985,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/Error'
           description: Not Found
           headers:
             X-Request-ID:
@@ -648,7 +997,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/Error'
           description: Conflict
           headers:
             X-Request-ID:
@@ -660,7 +1009,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/Error'
           description: Internal Server Error
           headers:
             X-Request-ID:
@@ -668,21 +1017,28 @@ paths:
               schema:
                 type: string
                 format: uuid
+      x-required-role: admin
   /api/v1/events:
     post:
       tags:
       - Events
       summary: Create Event
       operationId: create_event_api_v1_events_post
+      security:
+      - bearerAuth: []
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/CreateEventRequest'
-        required: true
       responses:
         '201':
           description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventResponse'
           headers:
             Location:
               schema:
@@ -692,16 +1048,24 @@ paths:
               schema:
                 type: string
                 format: uuid
+        '429':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/EventResponse'
+                $ref: '#/components/schemas/Error'
+          description: Too Many Requests
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
         '400':
-          description: Bad Request
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/Error'
+          description: Bad Request
           headers:
             X-Request-ID:
               description: Уникальный идентификатор запроса
@@ -709,11 +1073,11 @@ paths:
                 type: string
                 format: uuid
         '401':
-          description: Unauthorized
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
           headers:
             X-Request-ID:
               description: Уникальный идентификатор запроса
@@ -721,11 +1085,11 @@ paths:
                 type: string
                 format: uuid
         '403':
-          description: Forbidden
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
           headers:
             X-Request-ID:
               description: Уникальный идентификатор запроса
@@ -733,11 +1097,11 @@ paths:
                 type: string
                 format: uuid
         '404':
-          description: Not Found
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/Error'
+          description: Not Found
           headers:
             X-Request-ID:
               description: Уникальный идентификатор запроса
@@ -745,11 +1109,11 @@ paths:
                 type: string
                 format: uuid
         '409':
-          description: Conflict
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/Error'
+          description: Conflict
           headers:
             X-Request-ID:
               description: Уникальный идентификатор запроса
@@ -757,19 +1121,154 @@ paths:
                 type: string
                 format: uuid
         '500':
-          description: Internal Server Error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/Error'
+          description: Internal Server Error
           headers:
             X-Request-ID:
               description: Уникальный идентификатор запроса
               schema:
                 type: string
                 format: uuid
+    get:
+      tags:
+      - Events
+      summary: List Events
+      operationId: list_events_api_v1_events_get
       security:
       - bearerAuth: []
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 20
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Cursor
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EventResponse'
+                title: Response List Events Api V1 Events Get
+          headers:
+            X-Next-Cursor:
+              description: Передайте значение как cursor для следующей страницы
+              schema:
+                type: string
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Too Many Requests
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Bad Request
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Internal Server Error
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
   /api/v1/events/{event_id}:
     get:
       tags:
@@ -799,11 +1298,23 @@ paths:
               schema:
                 type: string
                 format: uuid
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Too Many Requests
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
         '400':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/Error'
           description: Bad Request
           headers:
             X-Request-ID:
@@ -815,7 +1326,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/Error'
           description: Unauthorized
           headers:
             X-Request-ID:
@@ -827,7 +1338,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/Error'
           description: Forbidden
           headers:
             X-Request-ID:
@@ -839,7 +1350,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/Error'
           description: Not Found
           headers:
             X-Request-ID:
@@ -851,7 +1362,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/Error'
           description: Conflict
           headers:
             X-Request-ID:
@@ -863,7 +1374,115 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/Error'
+          description: Internal Server Error
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+    delete:
+      tags:
+      - Events
+      summary: Delete Event
+      operationId: delete_event_api_v1_events__event_id__delete
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: event_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Event Id
+      responses:
+        '204':
+          description: Successful Response
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Too Many Requests
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Bad Request
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
           description: Internal Server Error
           headers:
             X-Request-ID:
@@ -900,11 +1519,23 @@ paths:
               schema:
                 type: string
                 format: uuid
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Too Many Requests
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
         '400':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/Error'
           description: Bad Request
           headers:
             X-Request-ID:
@@ -916,7 +1547,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/Error'
           description: Unauthorized
           headers:
             X-Request-ID:
@@ -928,7 +1559,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/Error'
           description: Forbidden
           headers:
             X-Request-ID:
@@ -940,7 +1571,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/Error'
           description: Not Found
           headers:
             X-Request-ID:
@@ -952,7 +1583,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/Error'
           description: Conflict
           headers:
             X-Request-ID:
@@ -964,7 +1595,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/Error'
           description: Internal Server Error
           headers:
             X-Request-ID:
@@ -972,6 +1603,866 @@ paths:
               schema:
                 type: string
                 format: uuid
+  /api/v1/venues/{venue_id}/seats:
+    post:
+      tags:
+      - Tickets
+      summary: Add Row
+      operationId: add_row_api_v1_venues__venue_id__seats_post
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: venue_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Venue Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SeatRow'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Seat'
+                title: Response Add Row Api V1 Venues  Venue Id  Seats Post
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Too Many Requests
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Bad Request
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Internal Server Error
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+      x-required-role: admin
+  /api/v1/events/{event_id}/publish:
+    post:
+      tags:
+      - Tickets
+      summary: Publish
+      operationId: publish_api_v1_events__event_id__publish_post
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: event_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Event Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventResponse'
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Too Many Requests
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Bad Request
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Internal Server Error
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+  /api/v1/catalog:
+    get:
+      tags:
+      - Tickets
+      summary: Catalog
+      operationId: catalog_api_v1_catalog_get
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 20
+          title: Limit
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Cursor
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EventResponse'
+                title: Response Catalog Api V1 Catalog Get
+          headers:
+            X-Next-Cursor:
+              description: Передайте значение как cursor для следующей страницы
+              schema:
+                type: string
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Too Many Requests
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Bad Request
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Internal Server Error
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+  /api/v1/events/{event_id}/seats:
+    get:
+      tags:
+      - Tickets
+      summary: Available
+      operationId: available_api_v1_events__event_id__seats_get
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: event_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Event Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Seat'
+                title: Response Available Api V1 Events  Event Id  Seats Get
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Too Many Requests
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Bad Request
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Internal Server Error
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+  /api/v1/events/{event_id}/tickets:
+    post:
+      tags:
+      - Tickets
+      summary: Purchase
+      operationId: purchase_api_v1_events__event_id__tickets_post
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: event_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Event Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Purchase'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ticket'
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Too Many Requests
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Bad Request
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Internal Server Error
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+  /api/v1/tickets:
+    get:
+      tags:
+      - Tickets
+      summary: Tickets
+      operationId: tickets_api_v1_tickets_get
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 20
+          title: Limit
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Cursor
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MyTicket'
+                title: Response Tickets Api V1 Tickets Get
+          headers:
+            X-Next-Cursor:
+              description: Передайте значение как cursor для следующей страницы
+              schema:
+                type: string
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Too Many Requests
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Bad Request
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Internal Server Error
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+  /api/v1/admin/audit:
+    get:
+      tags:
+      - Tickets
+      - Admin
+      summary: Audit
+      operationId: audit_api_v1_admin_audit_get
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 20
+          title: Limit
+      - name: before
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 9223372036854775807
+          exclusiveMinimum: 0
+          default: 9223372036854775807
+          title: Before
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AuditRecord'
+                title: Response Audit Api V1 Admin Audit Get
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Too Many Requests
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Bad Request
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Internal Server Error
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
+      x-required-role: admin
   /api/v1/health:
     get:
       tags:
@@ -991,12 +2482,24 @@ paths:
               schema:
                 type: string
                 format: uuid
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Request-ID:
+              description: Уникальный идентификатор запроса
+              schema:
+                type: string
+                format: uuid
         '503':
           description: Service Unavailable
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/HealthResponse'
           headers:
             X-Request-ID:
               description: Уникальный идентификатор запроса
@@ -1005,8 +2508,64 @@ paths:
                 format: uuid
 components:
   schemas:
+    AuditRecord:
+      properties:
+        id:
+          type: integer
+          title: Id
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        actor_id:
+          type: string
+          format: uuid
+          title: Actor Id
+        request_id:
+          type: string
+          format: uuid
+          title: Request Id
+        action:
+          type: string
+          title: Action
+        resource:
+          type: string
+          title: Resource
+        resource_id:
+          type: string
+          format: uuid
+          title: Resource Id
+        before_data:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Before Data
+        after_data:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: After Data
+      type: object
+      required:
+      - id
+      - created_at
+      - actor_id
+      - request_id
+      - action
+      - resource
+      - resource_id
+      - before_data
+      - after_data
+      title: AuditRecord
     AuthResponse:
       properties:
+        refresh_token:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Refresh Token
         access_token:
           type: string
           title: Access Token
@@ -1063,6 +2622,14 @@ components:
       - starts_at
       - price
       title: CreateEventRequest
+    Error:
+      properties:
+        error:
+          $ref: '#/components/schemas/ErrorBody'
+      type: object
+      required:
+      - error
+      title: Error
     ErrorBody:
       properties:
         code:
@@ -1091,14 +2658,6 @@ components:
       - requestId
       - timestamp
       title: ErrorBody
-    ErrorResponse:
-      properties:
-        error:
-          $ref: '#/components/schemas/ErrorBody'
-      type: object
-      required:
-      - error
-      title: ErrorResponse
     EventResponse:
       properties:
         id:
@@ -1185,14 +2744,14 @@ components:
         status:
           type: string
           enum:
-          - pass
-          - unavailable
+          - UP
+          - DOWN
           title: Status
         db:
           type: string
           enum:
-          - up
-          - down
+          - UP
+          - DOWN
           title: Db
         app:
           type: string
@@ -1237,6 +2796,85 @@ components:
       - email
       - password
       title: LoginRequest
+    MyTicket:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        event_id:
+          type: string
+          format: uuid
+          title: Event Id
+        seat_id:
+          type: string
+          format: uuid
+          title: Seat Id
+        price_paid:
+          type: string
+          title: Price Paid
+        status:
+          type: string
+          title: Status
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        title:
+          type: string
+          title: Title
+        starts_at:
+          type: string
+          format: date-time
+          title: Starts At
+        venue:
+          type: string
+          title: Venue
+        row_label:
+          type: string
+          title: Row Label
+        seat_number:
+          type: integer
+          title: Seat Number
+      type: object
+      required:
+      - id
+      - event_id
+      - seat_id
+      - price_paid
+      - status
+      - created_at
+      - title
+      - starts_at
+      - venue
+      - row_label
+      - seat_number
+      title: MyTicket
+    Purchase:
+      properties:
+        seat_id:
+          type: string
+          format: uuid
+          title: Seat Id
+      additionalProperties: false
+      type: object
+      required:
+      - seat_id
+      title: Purchase
+    RefreshRequest:
+      properties:
+        refresh_token:
+          type: string
+          maxLength: 128
+          minLength: 1
+          format: password
+          title: Refresh Token
+          writeOnly: true
+      additionalProperties: false
+      type: object
+      required:
+      - refresh_token
+      title: RefreshRequest
     RegisterRequest:
       properties:
         email:
@@ -1263,6 +2901,75 @@ components:
       - password
       - full_name
       title: RegisterRequest
+    Seat:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        row_label:
+          type: string
+          title: Row Label
+        seat_number:
+          type: integer
+          title: Seat Number
+      type: object
+      required:
+      - id
+      - row_label
+      - seat_number
+      title: Seat
+    SeatRow:
+      properties:
+        row_label:
+          type: string
+          maxLength: 10
+          minLength: 1
+          title: Row Label
+        count:
+          type: integer
+          maximum: 200.0
+          minimum: 1.0
+          title: Count
+      additionalProperties: false
+      type: object
+      required:
+      - row_label
+      - count
+      title: SeatRow
+    Ticket:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        event_id:
+          type: string
+          format: uuid
+          title: Event Id
+        seat_id:
+          type: string
+          format: uuid
+          title: Seat Id
+        price_paid:
+          type: string
+          title: Price Paid
+        status:
+          type: string
+          title: Status
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - event_id
+      - seat_id
+      - price_paid
+      - status
+      - created_at
+      title: Ticket
     UserResponse:
       properties:
         id:
